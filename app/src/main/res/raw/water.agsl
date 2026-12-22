@@ -45,7 +45,7 @@ float3 light() { return mix(float3(0.78, 0.92, 1.0), float3(1.0, 0.84, 0.58), wa
 float3 env(float3 r, float x) {
     float up = clamp(r.y, 0.0, 1.0);
     float3 c = mix(mix(float3(0.010, 0.035, 0.085), float3(0.09, 0.045, 0.015), warm), mix(float3(0.13, 0.34, 0.60), float3(0.55, 0.33, 0.12), warm), smoothstep(0.05, 0.95, up));
-    float ax = r.x + x * 0.0035;
+    float ax = r.x + (part > 0.5 && part < 1.5 ? 0.20 * sin(K * x) : x * 0.0035);
     float win = smoothstep(0.22, 0.52, up) * (1.0 - smoothstep(0.55, 0.88, up)) * (smoothstep(-0.70, -0.32, ax) - smoothstep(-0.08, 0.28, ax) + 0.5 * (smoothstep(0.38, 0.56, ax) - smoothstep(0.66, 0.90, ax)));
     return c + light() * win * 1.35;
 }
@@ -230,7 +230,7 @@ half4 main(float2 fc) {
                 c += light() * fade * (rim * 0.30 * (0.6 - 0.6 * q.y) + 0.75 * smoothstep(0.42, 0.0, length(q - float2(-0.35, -0.4))));
             }
         }
-        float al = part < 0.5 ? 0.96 : 0.96 * smoothstep(16.0, 7.0, dd);
+        float al = part < 0.5 ? 0.96 : 0.96 * smoothstep(24.0, 3.0, dd);
         o = float4(min(c, 1.0) * al, al);
     }
     if (part > 2.5) o = float4(0.0);

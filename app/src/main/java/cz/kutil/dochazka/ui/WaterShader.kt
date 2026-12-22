@@ -25,7 +25,7 @@ class WaterFx @RequiresApi(Build.VERSION_CODES.TIRAMISU) constructor(waterSrc: S
 
     /** [surfPx] = výška hladiny u předního skla, [nxPx] = osa kohoutku. */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    fun drawWater(d: DrawScope, t: Float, surfPx: Float, nxPx: Float, flow: Float, warm: Boolean, animate: Boolean, drip: DripSync?) = with(d) {
+    fun drawWater(d: DrawScope, t: Float, surfPx: Float, nxPx: Float, flow: Float, warm: Boolean, animate: Boolean, drip: DripSync?): Unit = with(d) {
         val surf = surfPx / density
         water.setFloatUniform("res", size.width, size.height)
         water.setFloatUniform("den", density)
@@ -83,6 +83,13 @@ class WaterFx @RequiresApi(Build.VERSION_CODES.TIRAMISU) constructor(waterSrc: S
             c.drawRect(0f, 0f, w, h, paint)
             c.restore()
         }
+    }
+
+    /** Shadery umí jen hardwarově zrychlené plátno; na softwarovém by Android vyhodil výjimku. */
+    fun canDraw(d: DrawScope): Boolean {
+        var hw = false
+        d.drawIntoCanvas { hw = it.nativeCanvas.isHardwareAccelerated }
+        return hw
     }
 
     private companion object {

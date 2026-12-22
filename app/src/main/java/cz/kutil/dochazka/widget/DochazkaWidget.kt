@@ -138,7 +138,7 @@ class DochazkaWidget : AppWidgetProvider() {
             val working = s.working && start != null
             val level = if (working) (nowMs - start!!) / (8f * 3_600_000f) else 0f
             val over = level > 1f
-            val fill = level.coerceIn(0.24f, 1f)
+            val fill = level.coerceIn(0.22f, 1f)
             views.setFloat(R.id.w_level, "setWeightSum", 1f / fill)
             views.setInt(R.id.w_vessel, "setBackgroundResource", if (!working && s.pending > 0) R.drawable.widget_glass_pending else R.drawable.widget_glass)
             val animate = animationsAllowed(app) && !isNight(nowMs)

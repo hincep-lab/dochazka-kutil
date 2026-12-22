@@ -92,6 +92,7 @@ dependencies {
 
 // V záznamu sestavení je vidět každý test jménem a celkový součet.
 tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.pixelCopyRenderMode", "hardware")
     testLogging {
         events("passed", "failed", "skipped", "standard_out")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

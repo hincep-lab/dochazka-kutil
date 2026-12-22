@@ -56,14 +56,27 @@ class ScreenshotTests {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(60))
             Thread.sleep(5)
         }
-        val view = activity.window.decorView
-        val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        view.draw(Canvas(bmp))
+        val bmp = capture(activity)
         val dir = File("build/screenshots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         // zmenšený JPEG pro výpis do záznamu sestavení
         val small = Bitmap.createScaledBitmap(bmp, bmp.width * 6 / 10, bmp.height * 6 / 10, true)
         File(dir, "$name.jpg").outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 82, it) }
+    }
+
+    /** Hardwarové vykreslení (kvůli shaderům vody); když nejde, softwarové s jednodušší vodou. */
+    private fun capture(activity: ComponentActivity): Bitmap {
+        val view = activity.window.decorView
+        val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        val ok = runCatching {
+            var result = -1
+            android.view.PixelCopy.request(activity.window, bmp, { result = it }, android.os.Handler(Looper.getMainLooper()))
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+            result == android.view.PixelCopy.SUCCESS
+        }.onFailure { println("SNIMEK bez hardwaru: $it") }.getOrDefault(false)
+        if (!ok) view.draw(Canvas(bmp))
+        println("SNIMEK hardwarove=$ok")
+        return bmp
     }
 
     private fun ms(d: LocalDate, h: Int, m: Int) = d.atTime(LocalTime.of(h, m)).atZone(PRAGUE).toInstant().toEpochMilli()

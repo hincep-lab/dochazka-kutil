@@ -214,7 +214,7 @@ fun WaterPanel(
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.92f), Color(0xF00B1A31))))
                 .drawBehind {
-                    if (fx != null && android.os.Build.VERSION.SDK_INT >= 33) {
+                    if (fx != null && android.os.Build.VERSION.SDK_INT >= 33 && fx.canDraw(this)) {
                         // v 8 hodinách je nádoba plná po okraj (hladina v perspektivě zabere nahoře 14 dp)
                         val low = 9f * density
                         val surf = size.height - low - (size.height - low - 15f * density) * min(lvl, 1f)
@@ -624,7 +624,7 @@ fun OverflowOverlay(
         // vpusť nad začátkem pramínku (nemělo by nastat) = jako by nebyla vidět: voda teče jen dolů
         val drainBelow = drain.y > startY + 40 * u
         val water = Color(0xFF6CC4FF)
-        if (fx != null && !drainOnly && android.os.Build.VERSION.SDK_INT >= 33) {
+        if (fx != null && !drainOnly && android.os.Build.VERSION.SDK_INT >= 33 && fx.canDraw(this)) {
             if (k > 0.01f) {
                 val end = if (drainBelow) min(size.height + 20 * u, drain.y + 4 * u) else size.height + 20 * u
                 fx.drawRivulet(this, t, r.left + 3 * u, r.top + 8 * u, end, k, 1.3f)
@@ -702,7 +702,7 @@ fun DrainFloor(clock: State<Float>, overflowing: Boolean, animate: Boolean, boun
         val u = density
         val t = if (animate) clock.value else 0f
         val c = Offset(size.width / 2, size.height / 2)
-        if (fx != null && android.os.Build.VERSION.SDK_INT >= 33) {
+        if (fx != null && android.os.Build.VERSION.SDK_INT >= 33 && fx.canDraw(this)) {
             fx.drawPuddle(this, t, 0f, c.y - 36 * u, size.width, 72 * u, k)
         } else if (k > 0.01f) {
             drawOval(
