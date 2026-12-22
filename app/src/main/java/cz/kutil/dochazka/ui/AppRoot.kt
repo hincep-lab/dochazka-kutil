@@ -94,13 +94,20 @@ private fun StatusPill(state: UiState) {
 enum class Tab(val label: String) { HOME("Přehled"), CALENDAR("Kalendář"), MONTH("Výkaz"), PENDING("Potvrdit"), SETTINGS("Více") }
 
 @Composable
-fun AppRoot(vm: MainViewModel, requestedTab: MutableState<String?>) {
+fun AppRoot(
+    vm: MainViewModel,
+    requestedTab: MutableState<String?>,
+    /** Výchozí obrazovka (snímky obrazovek v testech). */
+    initialTab: Tab = Tab.HOME,
+    initialDay: LocalDate? = null,
+    initialDiag: Boolean = false,
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
-    var detailDate by rememberSaveable { mutableStateOf<String?>(null) }
-    var diag by rememberSaveable { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
+    var detailDate by rememberSaveable { mutableStateOf(initialDay?.toString()) }
+    var diag by rememberSaveable { mutableStateOf(initialDiag) }
     var endDialog by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(message) {
@@ -169,6 +176,7 @@ fun AppRoot(vm: MainViewModel, requestedTab: MutableState<String?>) {
     }
     if (!state.settings.onboardingDone && !state.demo) {
         Box(Modifier.fillMaxSize()) {
+            WetBackground()
             OnboardingScreen(vm, state)
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
@@ -220,7 +228,7 @@ fun AppRoot(vm: MainViewModel, requestedTab: MutableState<String?>) {
                     onBack = when {
                         detail != null -> ({ detailDate = null })
                         diag -> ({ diag = false })
-                        else -> ({ tab = Tab.HOME })
+                        else -> null
                     },
                     trailing = { StatusPill(state) },
                 )
@@ -267,17 +275,18 @@ fun AppRoot(vm: MainViewModel, requestedTab: MutableState<String?>) {
 private val BarText = PanelText
 
 @Composable
-private fun IndTopBar(title: String, subtitle: String, onBack: () -> Unit, trailing: @Composable () -> Unit) {
+private fun IndTopBar(title: String, subtitle: String, onBack: (() -> Unit)?, trailing: @Composable () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
             .background(Brush.verticalGradient(listOf(Color(0xE60B1A30), Color(0x990B1A30), Color.Transparent)))
             .statusBarsPadding(),
     ) {
-        TopBarPipe(Modifier.align(Alignment.TopEnd))
-        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 64.dp, top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zpět", tint = Ind.onBg)
+        Row(Modifier.fillMaxWidth().padding(start = if (onBack != null) 4.dp else 20.dp, end = 16.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zpět", tint = Ind.onBg)
+                }
             }
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ind.onBg, maxLines = 1, overflow = TextOverflow.Ellipsis, style = BarText)

@@ -53,7 +53,7 @@ object Anomalies {
             out.add(
                 Anomaly(
                     AnomalyKind.PENDING_GPS,
-                    if (pendingCount == 1) "1 událost čeká na potvrzení" else "$pendingCount události čekají na potvrzení",
+                    Czech.plural(pendingCount, "událost čeká", "události čekají", "událostí čeká") + " na potvrzení",
                     "Odchod nebo návrat zaznamenaný polohou – potvrď, odmítni nebo uprav čas.",
                 )
             )
@@ -96,7 +96,7 @@ object Anomalies {
                 out.add(
                     Anomaly(
                         AnomalyKind.MISSING_RECORD,
-                        if (missing.size == 1) "Chybí záznam za 1 pracovní den" else "Chybí záznam za ${missing.size} pracovní dny",
+                        "Chybí záznam za " + Czech.plural(missing.size, "pracovní den", "pracovní dny", "pracovních dnů"),
                         "${days(missing)} – doplň práci, nebo označ dovolenou či nemoc.",
                         missing.first(),
                     )

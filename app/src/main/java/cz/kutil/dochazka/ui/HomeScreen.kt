@@ -1,5 +1,7 @@
 package cz.kutil.dochazka.ui
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.material3.AlertDialog
@@ -192,12 +194,9 @@ fun HomeScreen(
                     },
                     fontSize = if (big) 22.sp else 25.sp, fontWeight = FontWeight.ExtraBold, color = Ind.onBg, maxLines = 1, style = PanelText,
                 )
-                Text("Instalatérská docházka · ${state.settings.organization}", fontSize = 12.sp, color = Ind.onBgDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(state.settings.organization, fontSize = 12.sp, color = Ind.onBgDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.size(150.dp)) // kohoutek
-        }
-        if (state.demo) {
-            Text("Demo režim – ukázková data. Vypneš ho v Nastavení.", color = Ind.amber, fontSize = 13.sp)
         }
 
         // --- hlavní panel s vodou ------------------------------------------------------------
@@ -207,6 +206,8 @@ fun HomeScreen(
             open != null && reportStart != null -> {
                 val startDay = Fmt.zoned(open.rawStart).toLocalDate()
                 val over = worked > 8 * 3_600_000L
+                // stejné pravidlo jako ve výkazu: přesčas je až práce po 15:30 v pracovní den
+                val liveOver = WorkCalc.liveOvertime(Instant.ofEpochMilli(reportStart), Instant.ofEpochMilli(now))
                 WaterPanel(
                     GlassTone.WORKING, clock, water, worked / (8f * 3_600_000f), animate, drip = dripSync,
                     modifier = Modifier.onGloballyPositioned { panelBounds.rect = it.unclippedBoundsInRoot() },
@@ -216,7 +217,7 @@ fun HomeScreen(
                         Spacer(Modifier.size(10.dp))
                         PulseIndicator(Ind.greenLight, clock, animate, Modifier.size(22.dp)) { StatusDot(Ind.greenLight, size = 11.dp) }
                         Spacer(Modifier.size(6.dp))
-                        Text("PRÁVĚ PRACUJEŠ", fontSize = if (big) shrink(19f) else 22.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, style = PanelText, maxLines = 1)
+                        Text("PRÁVĚ PRACUJEŠ", fontSize = if (big) shrink(17f) else 19.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, style = PanelText, maxLines = 1)
                     }
                     Spacer(Modifier.size(8.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -227,7 +228,7 @@ fun HomeScreen(
                         Box(Modifier.padding(horizontal = 8.dp).size(1.dp, 54.dp).background(Color.White.copy(alpha = 0.45f)))
                         PanelValue(
                             "Odpracováno", formatHoursMinutes(worked), Modifier.weight(1.3f), big,
-                            note = if (over) "přesčas – nádoba přetéká" else "nádoba plná z ${(worked * 100 / (8 * 3_600_000L)).coerceAtMost(100)} %",
+                            note = if (liveOver > 0) "z toho přesčas ${WorkCalc.formatHm(liveOver)} h" else if (over) "víc než 8 h – nádoba přetéká" else "nádoba plná z ${(worked * 100 / (8 * 3_600_000L)).coerceAtMost(100)} %",
                             valueColor = Color(0xFF8CF27A),
                         )
                     }
@@ -239,7 +240,7 @@ fun HomeScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.ic_notifications_active), null, tint = Color.White, modifier = Modifier.size(30.dp))
                         Spacer(Modifier.size(10.dp))
-                        Text("ČEKÁ NA POTVRZENÍ", fontSize = if (big) shrink(19f) else 22.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, style = PanelText, maxLines = 1)
+                        Text("ČEKÁ NA POTVRZENÍ", fontSize = if (big) shrink(17f) else 19.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, style = PanelText, maxLines = 1)
                     }
                     Text(Notifier.title(p), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, style = PanelText)
                     Text(Notifier.detail(p), fontSize = 14.sp, color = Color.White, style = PanelText)
@@ -259,7 +260,7 @@ fun HomeScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(if (away) R.drawable.ic_location_on else R.drawable.ic_home), null, tint = Color.White, modifier = Modifier.size(30.dp))
                         Spacer(Modifier.size(10.dp))
-                        Text(if (away) "MIMO DOMOV" else "DOMA", fontSize = if (big) shrink(19f) else 22.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, style = PanelText)
+                        Text(if (away) "MIMO DOMOV" else "DOMA", fontSize = if (big) shrink(17f) else 19.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, style = PanelText)
                     }
                     Spacer(Modifier.size(8.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -271,6 +272,9 @@ fun HomeScreen(
             }
         }
 
+        if (state.demo) {
+            Text("Demo režim – ukázková data. Vypneš ho v Nastavení.", color = Ind.amber, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
+        }
         // --- dnešek, stav sledování a hlavní ovládání ---------------------------------------------
         GlassCard(padding = 12.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -345,10 +349,10 @@ fun HomeScreen(
         // --- rychlé akce ----------------------------------------------------------------------
         GlassCard(padding = 12.dp) {
             SectionTitle("Rychlé akce", iconRes = R.drawable.ic_handyman)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuickTile("Záznam dne", AppIcons.DAY_RECORD, Modifier.weight(1f)) { onOpenDay(today) }
-                QuickTile("Výkaz\n(Word)", AppIcons.REPORT, Modifier.weight(1f)) { onOpenTab(Tab.MONTH) }
-                QuickTile(if (backingUp) "Zálohuji…" else "Záloha\ndat", AppIcons.BACKUP, Modifier.weight(1f)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuickTile("Záznam dne", AppIcons.DAY_RECORD, Modifier.weight(1f).fillMaxHeight()) { onOpenDay(today) }
+                QuickTile("Výkaz\n(Word)", AppIcons.REPORT, Modifier.weight(1f).fillMaxHeight()) { onOpenTab(Tab.MONTH) }
+                QuickTile(if (backingUp) "Zálohuji…" else "Záloha\ndat", AppIcons.BACKUP, Modifier.weight(1f).fillMaxHeight()) {
                     if (AutoBackup.folder(context) != null) {
                         backingUp = true
                         vm.runAutoBackupNow()
@@ -357,7 +361,7 @@ fun HomeScreen(
                         onOpenTab(Tab.SETTINGS)
                     }
                 }
-                QuickTile("Nastavení", AppIcons.SETTINGS, Modifier.weight(1f)) { onOpenTab(Tab.SETTINGS) }
+                QuickTile("Nastavení", AppIcons.SETTINGS, Modifier.weight(1f).fillMaxHeight()) { onOpenTab(Tab.SETTINGS) }
             }
             val backup = remember(backupInfo, resumeTick) { AppPrefs.autoBackupResult(context) }
             val folderSet = remember(backupInfo, resumeTick) { AutoBackup.folder(context) != null }
@@ -481,7 +485,7 @@ private fun PanelHeadline(icon: Int, text: String, drop: Boolean, big: Boolean) 
 private fun PanelValue(label: String, value: String, modifier: Modifier, big: Boolean, note: String? = null, valueColor: Color = Color.White) {
     Column(modifier) {
         Text(label, fontSize = 13.sp, color = Color.White.copy(alpha = 0.92f), style = PanelText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, fontSize = if (big) shrink(24f) else 29.sp, lineHeight = if (big) shrink(29f) else 33.sp, fontWeight = FontWeight.ExtraBold, color = valueColor, style = PanelText, maxLines = 1)
+        Text(value, fontSize = if (big) shrink(23f) else 27.sp, lineHeight = if (big) shrink(29f) else 33.sp, fontWeight = FontWeight.ExtraBold, color = valueColor, style = PanelText, maxLines = 1)
         if (note != null) Text(note, fontSize = 12.sp, color = Color.White.copy(alpha = 0.88f), style = PanelText, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

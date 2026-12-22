@@ -183,7 +183,7 @@ fun OnboardingScreen(vm: MainViewModel, state: UiState) {
     val fineLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permTick++ }
     val backgroundLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permTick++ }
 
-    Surface(Modifier.fillMaxSize()) {
+    Surface(Modifier.fillMaxSize(), color = androidx.compose.ui.graphics.Color(0xB30A1424), contentColor = Ind.onBg) {
         Column(
             Modifier.safeDrawingPadding().padding(20.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),

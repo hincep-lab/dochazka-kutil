@@ -238,6 +238,15 @@ object WorkCalc {
     /** Konec běžné pracovní doby v pracovní den; co je odpracováno později, je přesčas. */
     val OVERTIME_FROM: LocalTime = LocalTime.of(15, 30)
 
+    /** Přesčas běžící směny v minutách – stejné pravidlo jako ve výkazu (po 15:30 v pracovní dny). */
+    fun liveOvertime(start: Instant, now: Instant, zone: ZoneId = PRAGUE): Long {
+        if (!now.isAfter(start)) return 0
+        return splitByDay(0, Interval(start, now), zone)
+            .filter { flags(it.date).isEmpty() }
+            .groupBy { it.date }
+            .entries.sumOf { (d, p) -> overtimeUnion(d, p, zone) }
+    }
+
     /** Minuty části intervalu, které leží po 15:30. */
     fun overtimeOf(piece: DayPiece): Long {
         val limit = OVERTIME_FROM.toSecondOfDay() / 60

@@ -1,5 +1,6 @@
 package cz.kutil.dochazka.ui
 
+import cz.kutil.dochazka.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import kotlinx.coroutines.launch
 import androidx.activity.result.contract.ActivityResultContracts
@@ -57,6 +58,10 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
     var backupNotices by remember { mutableStateOf(AppPrefs.backupNotices(context)) }
     var statusNotif by remember { mutableStateOf(AppPrefs.statusNotification(context)) }
     var autoUpdate by remember { mutableStateOf(AppPrefs.autoUpdateCheck(context)) }
+    val updateState by vm.update.collectAsStateWithLifecycle()
+    val backupTick by vm.autoBackupInfo.collectAsStateWithLifecycle()
+    val autoFolder = remember(backupTick) { AutoBackup.folder(context) != null }
+    val trackingProblem = state.settings.trackingEnabled && !perm.trackingReady
     val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) vm.setAutoBackupFolder(uri)
     }
@@ -75,14 +80,14 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SectionCard("Údaje do výkazu") {
+        SectionCard("Údaje do výkazu", iconRes = R.drawable.ic_description, summary = listOf(state.settings.employee, state.settings.organization).filter { it.isNotBlank() }.joinToString(" · "), collapsible = true) {
             OutlinedTextField(organization, { organization = it }, label = { Text("Organizace") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(employee, { employee = it }, label = { Text("Jméno") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Button(onClick = { vm.saveHeader(organization, employee) }) { Text("Uložit") }
         }
 
         if (!state.demo) {
-            SectionCard("Automatické sledování") {
+            SectionCard("Automatické sledování", iconRes = R.drawable.ic_gps_fixed, summary = if (!state.settings.trackingEnabled) "Vypnuto" else if (trackingProblem) "Chybí oprávnění" else "Zapnuto", collapsible = true, summaryColor = if (trackingProblem) Ind.redLight else Ind.textDim, openIf = trackingProblem) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Ptát se při odchodu z domu a návratu", Modifier.weight(1f))
                     Switch(checked = state.settings.trackingEnabled, onCheckedChange = { vm.setTracking(it) })
@@ -101,7 +106,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
                 TextButton(onClick = { vm.restartOnboarding() }) { Text("Spustit znovu úvodního průvodce") }
             }
 
-            SectionCard("Domácí zóna a Wi-Fi") {
+            SectionCard("Domácí zóna a Wi-Fi", iconRes = R.drawable.ic_home, summary = state.zone?.let { "Poloměr ${it.radiusM.toInt()} m" + (if (it.wifiSsid.isBlank()) "" else " · ${it.wifiSsid}") } ?: "Není nastavená", collapsible = true) {
                 val zone = state.zone
                 if (zone == null) {
                     Text("Domácí zóna zatím není nastavená.")
@@ -117,7 +122,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
             }
         }
 
-        SectionCard("Vzhled") {
+        SectionCard("Vzhled", iconRes = R.drawable.ic_water_drop, summary = "Voda, zvuky, hlas a Kutil", collapsible = true) {
             var decor by remember { mutableStateOf(AppPrefs.decorAnimations(context)) }
             val widgetScope = androidx.compose.runtime.rememberCoroutineScope()
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -201,7 +206,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
             )
         }
 
-        SectionCard("Kontrola pracovní doby") {
+        SectionCard("Kontrola pracovní doby", iconRes = R.drawable.ic_schedule, summary = "Upozornit po $longShiftHours hodinách", collapsible = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Ukazovat v liště „V práci od …“", Modifier.weight(1f))
                 Switch(checked = statusNotif, onCheckedChange = {
@@ -230,7 +235,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
             )
         }
 
-        SectionCard("Měsíční uzávěrka") {
+        SectionCard("Měsíční uzávěrka", iconRes = R.drawable.ic_event_available, summary = if (reminder) "Připomenout prvního v měsíci" else "Připomínka vypnutá", collapsible = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Připomenout 1. den v měsíci", Modifier.weight(1f))
                 Switch(checked = reminder, onCheckedChange = {
@@ -258,7 +263,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
         }
 
         if (!state.demo) {
-            SectionCard("Aktualizace aplikace") {
+            SectionCard("Aktualizace aplikace", iconRes = R.drawable.ic_check_circle, summary = if (updateState is UpdateState.Available) "Je k dispozici nová verze" else "Verze $versionName", collapsible = true, summaryColor = if (updateState is UpdateState.Available) Ind.amberText else Ind.textDim, openIf = updateState !is UpdateState.Idle) {
                 val upd by vm.update.collectAsStateWithLifecycle()
                 Text("Nainstalováno: verze $versionName", fontWeight = FontWeight.Bold)
                 when (val u = upd) {
@@ -295,7 +300,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
                 )
             }
 
-            SectionCard("Automatická záloha") {
+            SectionCard("Automatická záloha", iconRes = R.drawable.ic_backup, summary = if (autoFolder) "Každý den" else "Vypnutá, data nejsou zálohovaná", collapsible = true, summaryColor = if (autoFolder) Ind.textDim else Ind.redLight, openIf = !autoFolder) {
                 val autoTick by vm.autoBackupInfo.collectAsStateWithLifecycle()
                 val folderName = remember(autoTick) { AutoBackup.folderName(context) }
                 val result = remember(autoTick) { AppPrefs.autoBackupResult(context) }
@@ -332,7 +337,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
                 )
             }
 
-            SectionCard("Widget a rychlé nastavení") {
+            SectionCard("Widget a rychlé nastavení", iconRes = R.drawable.ic_today, summary = "Jak je přidat do telefonu", collapsible = true) {
                 Text(
                     "Widget: podrž prst na ploše → Widgety → Docházka Kutil. Ukazuje stav, dnešní a měsíční hodiny a tlačítko Začít / Ukončit práci.",
                     style = MaterialTheme.typography.bodySmall,
@@ -344,7 +349,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
             }
         }
 
-        SectionCard("Záloha a obnova") {
+        SectionCard("Záloha a obnova", iconRes = R.drawable.ic_assignment, summary = if (lastBackup > 0) "Poslední záloha ${Fmt.dateTime(lastBackup)}" else "Zatím žádná záloha", collapsible = true) {
             Text(
                 "Záloha je soubor JSON, který si uložíš, kam chceš (telefon, karta, vlastní disk). Aplikace sama nic nikam neposílá." +
                     if (state.demo) " V demo režimu se zálohují jen ukázková data." else "",
@@ -378,7 +383,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
             }
         }
 
-        SectionCard("Demo režim") {
+        SectionCard("Demo režim", iconRes = R.drawable.ic_engineering, summary = if (state.demo) "Zapnutý, ukázková data" else "Vypnutý", collapsible = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Ukázková data (listopad 2026)", Modifier.weight(1f))
                 Switch(checked = state.demo, onCheckedChange = { vm.setDemo(it) })
@@ -390,7 +395,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
             )
         }
 
-        SectionCard("Co aplikace umí a neumí") {
+        SectionCard("Co aplikace umí a neumí", iconRes = R.drawable.ic_build, summary = "Pravidla počítání a limity Androidu", collapsible = true) {
             Text("Docházka Kutil, verze $versionName", fontWeight = FontWeight.Bold)
             Text(
                 "• Odchod a návrat hlásí Android (Geofencing). Hlášení chodí se zpožděním, obvykle 1–5 minut, při úsporném režimu i déle, a výjimečně nepřijde vůbec.\n" +
@@ -426,7 +431,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
 private fun Check(ok: Boolean, label: String) {
     Text(
         (if (ok) "✓ " else "✗ ") + label,
-        color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+        color = if (ok) OkGreen else MaterialTheme.colorScheme.error,
         fontWeight = FontWeight.Medium,
     )
 }

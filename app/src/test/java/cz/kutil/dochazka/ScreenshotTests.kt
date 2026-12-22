@@ -23,6 +23,7 @@ import cz.kutil.dochazka.ui.AppRoot
 import cz.kutil.dochazka.ui.DochazkaTheme
 import cz.kutil.dochazka.ui.HomeScreen
 import cz.kutil.dochazka.ui.MainViewModel
+import cz.kutil.dochazka.ui.Tab
 import cz.kutil.dochazka.ui.UiState
 import cz.kutil.dochazka.ui.WetBackground
 import org.junit.Test
@@ -380,31 +381,64 @@ class ScreenshotTests {
     }
 
     /** Celá aplikace s lištami nad ukázkovými daty (demo režim). */
-    private fun app(name: String, tab: String?) {
+    private fun app(name: String, tab: Tab = Tab.HOME, day: LocalDate? = null, diag: Boolean = false, scale: Float = 1f) {
         val vm = MainViewModel(ApplicationProvider.getApplicationContext())
         vm.setDemo(true)
-        repeat(200) {
-            if (vm.state.value.demo && vm.state.value.shifts.isNotEmpty()) return@repeat
+        var tries = 0
+        while (tries++ < 200 && !(vm.state.value.demo && vm.state.value.shifts.isNotEmpty())) {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
             Thread.sleep(20)
         }
-        val requested = mutableStateOf(tab)
-        shoot(name) { AppRoot(vm, requested) }
-        println("SNIMEK $name: pozadavek=$tab zbyva=${requested.value} demo=${vm.state.value.demo} loaded=${vm.state.value.loaded}")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200))
+        if (scale != 1f) org.robolectric.RuntimeEnvironment.setFontScale(scale)
+        shoot(name) { AppRoot(vm, mutableStateOf(null), initialTab = tab, initialDay = day, initialDiag = diag) }
+        org.junit.Assert.assertTrue("demo data", vm.state.value.demo && vm.state.value.shifts.isNotEmpty())
     }
 
     @Test
-    fun appHome() = app("04_aplikace_prehled", null)
+    fun appHome() = app("04_aplikace_prehled")
 
     @Test
-    fun appCalendar() = app("05_kalendar", "calendar")
+    @Config(qualifiers = "w412dp-h1200dp-xxhdpi")
+    fun appCalendar() = app("05_kalendar", Tab.CALENDAR)
 
     @Test
-    fun appMonth() = app("06_vykaz", "month:" + java.time.YearMonth.now(PRAGUE))
+    @Config(qualifiers = "w412dp-h1600dp-xxhdpi")
+    fun appMonth() = app("06_vykaz", Tab.MONTH)
 
     @Test
-    fun appPending() = app("07_potvrdit", "pending")
+    fun appPending() = app("07_potvrdit", Tab.PENDING)
 
     @Test
-    fun appSettings() = app("08_nastaveni", "settings")
+    @Config(qualifiers = "w412dp-h1700dp-xxhdpi")
+    fun appSettings() = app("08_nastaveni", Tab.SETTINGS)
+
+    @Test
+    fun appDay() = app("29_detail_dne", Tab.CALENDAR, day = LocalDate.of(2026, 11, 12))
+
+    @Test
+    @Config(qualifiers = "w412dp-h1700dp-xxhdpi")
+    fun appDiag() = app("30_stav_sledovani", Tab.SETTINGS, diag = true)
+
+    @Test
+    @Config(qualifiers = "w360dp-h1200dp-xxhdpi")
+    fun appCalendarNarrowBig() = app("31_kalendar_uzky_velke_pismo", Tab.CALENDAR, scale = 1.3f)
+
+    @Test
+    @Config(qualifiers = "w360dp-h1200dp-xxhdpi")
+    fun appMonthNarrowBig() = app("32_vykaz_uzky_velke_pismo", Tab.MONTH, scale = 1.3f)
+
+    /** Nevyřízený dotaz na obrazovce K potvrzení. */
+    @Test
+    fun pendingOpen() {
+        val vm = MainViewModel(ApplicationProvider.getApplicationContext())
+        shoot("33_potvrdit_dotaz") {
+            Box(Modifier.fillMaxSize()) {
+                WetBackground()
+                androidx.compose.material3.Surface(color = androidx.compose.ui.graphics.Color.Transparent, contentColor = cz.kutil.dochazka.ui.Ind.onBg) {
+                    cz.kutil.dochazka.ui.PendingScreen(vm, craftedState(open = false, pending = true), onOpenDay = {})
+                }
+            }
+        }
+    }
 }

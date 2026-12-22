@@ -21,9 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -83,17 +80,17 @@ fun CalendarScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> 
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(Fmt.month(ym), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ind.text)
-                    Text("Odpracováno ${WorkCalc.formatHm(month.totalMinutes)} h", fontSize = 13.sp, color = Ind.textDim)
                 }
                 IconButton(onClick = { vm.selectedMonth.value = ym.plusMonths(1) }) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Další měsíc", tint = Ind.text)
                 }
             }
+            MonthMetrics(month, Modifier.padding(bottom = 4.dp))
             Row(Modifier.fillMaxWidth()) {
                 for ((i, d) in listOf("Po", "Út", "St", "Čt", "Pá", "So", "Ne").withIndex()) {
                     Text(
                         d, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                        color = if (i >= 5) Color(0xFFD32F2F) else Ind.textDim,
+                        color = if (i >= 5) Ind.redLight else Ind.textDim,
                     )
                 }
             }
@@ -158,7 +155,7 @@ fun CalendarScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> 
             if (d.workLabels.isNotEmpty()) Text(d.workLabels.joinToString(" · "), color = Ind.amberText, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BigActionButton("Upravit", ActionKind.ACCENT, Modifier.weight(1f), iconRes = AppIcons.EDIT, height = 50.dp) { onOpenDay(sel) }
-                BigActionButton("Dovolená", ActionKind.METAL, Modifier.weight(1f), iconRes = AppIcons.VACATION, height = 50.dp) { vacationDialog = true }
+                BigActionButton("Dovolená", ActionKind.GLASS, Modifier.weight(1f), iconRes = AppIcons.VACATION, height = 50.dp) { vacationDialog = true }
             }
             Text(
                 "Nemoc, lékař, náhradní volno a další nepřítomnosti zadáš v detailu dne (Upravit / doplnit → Označení dne).",
@@ -191,13 +188,15 @@ private fun DayCell(d: DaySummary, isToday: Boolean, isSelected: Boolean, attent
     }
     val bg = when {
         isSelected -> Ind.orange
-        isToday -> Color(0xFF2F6FE0)
-        else -> Color(0xFFF8FAFD)
+        isToday -> Ind.blueDeep
+        d.pieces.isNotEmpty() -> Ind.green.copy(alpha = 0.16f)
+        d.override != null -> Ind.blue.copy(alpha = 0.18f)
+        else -> Color.White.copy(alpha = 0.05f)
     }
     val fg = when {
         isSelected -> Ind.onOrange
         isToday -> Color.White
-        weekendOrHoliday -> Color(0xFFD32F2F)
+        weekendOrHoliday -> Ind.redLight
         else -> Ind.text
     }
     val desc = "${d.date.dayOfMonth}. " + when {
@@ -211,14 +210,19 @@ private fun DayCell(d: DaySummary, isToday: Boolean, isSelected: Boolean, attent
             .aspectRatio(1f)
             .clip(RoundedCornerShape(12.dp))
             .background(bg)
-            .border(1.dp, if (isToday && !isSelected) Color(0xFF1F5FCC) else Color(0x33000000), RoundedCornerShape(12.dp))
+            .border(1.dp, if (d.pieces.isNotEmpty() && !isSelected && !isToday) Ind.green.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.09f), RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(d.date.dayOfMonth.toString(), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = fg)
-            Box(Modifier.padding(top = 3.dp).size(6.dp).clip(CircleShape).background(if (dot == null) Color.Transparent else if (isSelected) Ind.onOrange else dot))
+            Text(d.date.dayOfMonth.toString(), fontSize = shrink(16f), lineHeight = shrink(19f), fontWeight = FontWeight.Bold, color = fg)
+            if (d.minutes > 0 && !attention) {
+                Text(
+                    WorkCalc.formatHm(d.minutes), fontSize = shrink(10.5f), lineHeight = shrink(13f), fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    color = if (isSelected) Ind.onOrange else if (isToday) Color.White else Ind.greenLight,
+                )
+            } else Box(Modifier.padding(top = 3.dp).size(6.dp).clip(CircleShape).background(if (dot == null) Color.Transparent else if (isSelected) Ind.onOrange else dot))
         }
     }
 }

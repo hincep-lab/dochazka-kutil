@@ -233,73 +233,20 @@ fun DrainFooter(modifier: Modifier = Modifier) {
     }
 }
 
-/** Ozdobné koleno (graphics/pipes/koleno-90) v pravém horním rohu horní lišty. */
-@Composable
-fun TopBarPipe(modifier: Modifier = Modifier) {
-    Image(
-        painterResource(R.drawable.g_koleno_90), contentDescription = null,
-        modifier = modifier.padding(top = 4.dp).size(70.dp, 50.dp),
-    )
-}
-
 // =============================================================================================
-// Karty z kartáčovaného kovu
+// Karty
 // =============================================================================================
-
-private val CardShape = RoundedCornerShape(20.dp)
-
-/** Obsah světlé karty: tmavý text a světlé barvy ovládacích prvků (pole, přepínače, tlačítka). */
-@Composable
-fun OnSteel(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = CardScheme, typography = MaterialTheme.typography) {
-        CompositionLocalProvider(LocalContentColor provides Ind.text, content = content)
-    }
-}
-
-@Composable
-private fun brushedBrush(): Brush {
-    val tex = ImageBitmap.imageResource(R.drawable.tex_brushed)
-    return remember(tex) { ShaderBrush(ImageShader(tex, TileMode.Repeated, TileMode.Repeated)) }
-}
-
-private val SteelGloss = Brush.verticalGradient(
-    0f to Color.White.copy(alpha = 0.45f),
-    0.35f to Color.White.copy(alpha = 0.05f),
-    1f to Color(0xFF55657A).copy(alpha = 0.22f),
-)
-private val SteelEdge = Brush.verticalGradient(listOf(Color.White, Color(0xFFB4BFCC), Color(0xFF7E8C9E)))
 
 /**
- * Moderní světlá karta: hladká, jemný stín a tenký okraj, velké zaoblení.
- * (Dřív kartáčovaný kov se šroubky – název zůstal kvůli ostatním obrazovkám.)
+ * Karta ostatních obrazovek – stejné matné sklo jako na Přehledu, aby celá aplikace držela pohromadě.
  */
 @Composable
 fun SteelCard(
     modifier: Modifier = Modifier,
     padding: Dp = 12.dp,
-    screws: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
-) {
-    val shape = RoundedCornerShape(24.dp)
-    Box(
-        modifier
-            .fillMaxWidth()
-            .shadow(6.dp, shape, ambientColor = Color(0xFF020814), spotColor = Color(0xFF020814))
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF1F4F9))))
-            .border(1.dp, Color(0xFFE2E8F0), shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-    ) {
-        OnSteel {
-            Column(
-                Modifier.padding(horizontal = padding + 4.dp, vertical = padding + 2.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                content = content,
-            )
-        }
-    }
-}
+) = GlassCard(modifier, padding, onClick, content)
 
 /** Dřívější název – zachován kvůli ostatním obrazovkám. */
 @Composable
@@ -310,8 +257,8 @@ fun MetalCard(modifier: Modifier = Modifier, padding: Dp = 14.dp, content: @Comp
 fun SectionTitle(text: String, icon: ImageVector? = null, @DrawableRes iconRes: Int? = null, trailing: (@Composable () -> Unit)? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         when {
-            iconRes != null -> Icon(painterResource(iconRes), null, tint = Ind.orangeDeep, modifier = Modifier.size(22.dp))
-            icon != null -> Icon(icon, null, tint = Ind.orangeDeep, modifier = Modifier.size(22.dp))
+            iconRes != null -> Icon(painterResource(iconRes), null, tint = Ind.orange, modifier = Modifier.size(22.dp))
+            icon != null -> Icon(icon, null, tint = Ind.orange, modifier = Modifier.size(22.dp))
         }
         if (icon != null || iconRes != null) Spacer(Modifier.width(8.dp))
         Text(text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.1.sp, color = LocalContentColor.current, modifier = Modifier.weight(1f), maxLines = 2)
@@ -331,7 +278,7 @@ private fun toneColors(t: PanelTone): List<Color> = when (t) {
     PanelTone.IDLE -> listOf(Color(0xFF4774A6), Color(0xFF2A4C76), Color(0xFF183254), Color(0xFF9CC2EE))
 }
 
-val PanelText = TextStyle(shadow = Shadow(Color(0x99000000), androidx.compose.ui.geometry.Offset(0f, 2f), 4f))
+val PanelText = TextStyle(fontFamily = Manrope, fontFeatureSettings = "tnum", shadow = Shadow(Color(0x99000000), androidx.compose.ui.geometry.Offset(0f, 2f), 4f))
 
 @Composable
 fun StatusPanel(tone: PanelTone, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -559,8 +506,33 @@ fun formatHoursMinutes(ms: Long): String {
     return "${m / 60} h ${"%02d".format(m % 60)} min"
 }
 
-/** Oddělovač – šedá odpadní HT trubka byla nahrazena jemnou chromovou linkou. */
+/** Údaj v rámečku: velké číslo a pod ním popisek (souhrn měsíce v Kalendáři a Výkazu). */
 @Composable
-fun HtPipeDivider(modifier: Modifier = Modifier) {
-    Spacer(modifier.height(2.dp))
+fun MetricTile(value: String, label: String, modifier: Modifier = Modifier, color: Color = Ind.text) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(1.dp, Color.White.copy(alpha = 0.09f), shape)
+            .padding(horizontal = 6.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(value, fontSize = shrink(22f), lineHeight = shrink(26f), fontWeight = FontWeight.ExtraBold, color = color, style = PanelText, maxLines = 1)
+        Text(label, fontSize = shrink(12f), lineHeight = shrink(15f), color = Ind.textDim, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Tři hlavní čísla měsíce vedle sebe. */
+@Composable
+fun MonthMetrics(month: cz.kutil.dochazka.core.MonthSummary, modifier: Modifier = Modifier) {
+    val worked = month.days.count { it.pieces.isNotEmpty() }
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MetricTile(cz.kutil.dochazka.core.WorkCalc.formatHm(month.totalMinutes), "hodin celkem", Modifier.weight(1.15f))
+        MetricTile(
+            cz.kutil.dochazka.core.WorkCalc.formatHm(month.overtimeMinutes), "z toho přesčas", Modifier.weight(1.1f),
+            color = if (month.overtimeMinutes > 0) Ind.amberText else Ind.text,
+        )
+        MetricTile("$worked", "dnů s prací", Modifier.weight(0.9f))
+    }
 }

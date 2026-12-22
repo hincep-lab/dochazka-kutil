@@ -40,8 +40,8 @@ import cz.kutil.dochazka.track.Notifier
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-val OkGreen = Color(0xFF2E9A35)
-val WarnOrange = Color(0xFFE08600)
+val OkGreen = Color(0xFF6EE27F)
+val WarnOrange = Color(0xFFFFB648)
 
 fun eventTypeText(p: PendingEventEntity): String = when {
     p.type == "END" -> "Návrat domů"
@@ -107,9 +107,14 @@ fun PendingScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> U
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("K potvrzení (${open.size})", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         if (open.isEmpty()) {
-            Text("Nic nečeká. Když opustíš domácí zónu nebo se vrátíš, objeví se tu dotaz – i kdybys oznámení přehlédl nebo telefon restartoval.")
+            SteelCard {
+                SectionTitle("Všechno je vyřízené", iconRes = cz.kutil.dochazka.R.drawable.ic_check_circle)
+                Text(
+                    "Když odejdeš z domova nebo se vrátíš, objeví se tu dotaz. Počká na tebe, i když oznámení přehlédneš nebo telefon restartuješ.",
+                    style = MaterialTheme.typography.bodyMedium, color = Ind.textDim,
+                )
+            }
         }
         for (p in open) {
             SteelCard(padding = 0.dp) {
@@ -137,8 +142,8 @@ fun PendingScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> U
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { vm.answer(p.id, true) }, modifier = Modifier.weight(1f)) { Text("Potvrdit") }
-                        OutlinedButton(onClick = { vm.answer(p.id, false) }, modifier = Modifier.weight(1f)) { Text("Odmítnout") }
+                        BigActionButton("Potvrdit", ActionKind.GO, Modifier.weight(1f), height = 50.dp) { vm.answer(p.id, true) }
+                        BigActionButton("Odmítnout", ActionKind.GLASS, Modifier.weight(1f), height = 50.dp) { vm.answer(p.id, false) }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = {

@@ -1,5 +1,27 @@
 package cz.kutil.dochazka.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import cz.kutil.dochazka.R
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -88,10 +110,54 @@ object SystemScreens {
     fun batterySettings(ctx: Context) = start(ctx, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), appDetails(ctx))
 }
 
+/**
+ * Karta s nadpisem. S [collapsible] je sbalená do jednoho řádku s ikonou a krátkým stavem ([summary])
+ * a rozbalí se klepnutím; [openIf] ji rozbalí sama (něco v ní čeká na vyřešení).
+ */
 @Composable
-fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    MetalCard(modifier) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ind.text)
-        content()
+fun SectionCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    @androidx.annotation.DrawableRes iconRes: Int? = null,
+    summary: String? = null,
+    summaryColor: Color = Ind.textDim,
+    collapsible: Boolean = false,
+    openIf: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var expanded by rememberSaveable(title) { mutableStateOf(!collapsible || openIf) }
+    LaunchedEffect(openIf) { if (openIf) expanded = true }
+    MetalCard(modifier, padding = 10.dp) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (collapsible) {
+                        Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(role = Role.Button, onClickLabel = if (expanded) "Sbalit" else "Rozbalit") { expanded = !expanded }
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (iconRes != null) {
+                Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Brush.linearGradient(listOf(Color(0xFF5AA9FF), Ind.blueDeep))),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(painterResource(iconRes), null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = Ind.text)
+                if (summary != null) Text(summary, fontSize = 13.sp, lineHeight = 17.sp, color = summaryColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (collapsible) {
+                Icon(painterResource(R.drawable.ic_chevron_right), null, tint = Ind.textMuted, modifier = Modifier.size(24.dp).rotate(if (expanded) 270f else 90f))
+            }
+        }
+        if (expanded) content()
     }
 }

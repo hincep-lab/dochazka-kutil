@@ -352,3 +352,26 @@ class TimingTest {
         assertEquals(LocalDateTime.of(2026, 10, 25, 2, 0).atZone(PRAGUE).withLaterOffsetAtOverlap().toInstant(), Rounding.roundToHalfHour(second))
     }
 }
+
+class CzechAndLiveOvertimeTest {
+    private fun at(d: Int, h: Int, m: Int = 0) =
+        java.time.LocalDate.of(2026, 12, d).atTime(h, m).atZone(cz.kutil.dochazka.core.PRAGUE).toInstant()
+
+    @org.junit.Test
+    fun sklonovani() {
+        assertEquals("1 den", cz.kutil.dochazka.core.Czech.days(1))
+        assertEquals("4 dny", cz.kutil.dochazka.core.Czech.days(4))
+        assertEquals("5 dnů", cz.kutil.dochazka.core.Czech.days(5))
+        assertEquals("0 dnů", cz.kutil.dochazka.core.Czech.days(0))
+    }
+
+    @org.junit.Test
+    fun zivyPrescasMaStejnePravidloJakoVykaz() {
+        val w = cz.kutil.dochazka.core.WorkCalc
+        assertEquals(0L, w.liveOvertime(at(22, 7), at(22, 15, 20))) // přes 8 h, ale před 15:30
+        assertEquals(65L, w.liveOvertime(at(22, 7), at(22, 16, 35)))
+        assertEquals(30L, w.liveOvertime(at(22, 17), at(22, 17, 30)))
+        assertEquals(0L, w.liveOvertime(at(24, 7), at(24, 18))) // Štědrý den
+        assertEquals(0L, w.liveOvertime(at(26, 7), at(26, 18))) // sobota a svátek
+    }
+}

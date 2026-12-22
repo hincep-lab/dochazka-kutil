@@ -2,6 +2,19 @@
 
 package cz.kutil.dochazka.ui
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import cz.kutil.dochazka.core.MonthSummary
 import cz.kutil.dochazka.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
@@ -99,47 +112,46 @@ fun MonthScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> Uni
 
     val days = if (onlyUnconfirmed) month.days.filter { it.date in unconfirmed } else month.days
 
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.selectedMonth.value = ym.minusMonths(1) }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Předchozí měsíc")
-            }
-            Text(Fmt.month(ym), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            TextButton(onClick = { vm.selectedMonth.value = YearMonth.now(PRAGUE) }) { Text("Dnes") }
-            IconButton(onClick = { vm.selectedMonth.value = ym.plusMonths(1) }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Další měsíc")
-            }
-        }
-        SteelCard(Modifier.padding(horizontal = 16.dp), padding = 0.dp) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Odpracováno celkem: ${WorkCalc.formatHm(month.totalMinutes)} h", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                val workedDays = month.days.count { it.pieces.isNotEmpty() }
-                Text("Z toho přesčas (po 15:30 v pracovní dny): ${WorkCalc.formatHm(month.overtimeMinutes)} h · dnů s prací: $workedDays", style = MaterialTheme.typography.bodySmall)
-                if (month.openShifts > 0) {
-                    Text("Pozor: ${month.openShifts} neuzavřená směna není v součtu.", color = MaterialTheme.colorScheme.error)
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp)) {
+        item(key = "souhrn") {
+            MetalCard(Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp), padding = 10.dp) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { vm.selectedMonth.value = ym.minusMonths(1) }) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Předchozí měsíc")
+                    }
+                    Text(
+                        Fmt.month(ym),
+                        // klepnutí na název vrátí aktuální měsíc
+                        Modifier.weight(1f).clickable(onClickLabel = "Aktuální měsíc") { vm.selectedMonth.value = YearMonth.now(PRAGUE) },
+                        fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    )
+                    IconButton(onClick = { vm.selectedMonth.value = ym.plusMonths(1) }) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Další měsíc")
+                    }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { exportDialog = true }) { Text("Export / odeslat") }
+                MonthMetrics(month)
+                HoursChart(month)
+                val vacationDays = month.days.count { it.override == OverrideType.DOVOLENA }
+                if (vacationDays > 0) Text("Dovolená v tomto měsíci: ${cz.kutil.dochazka.core.Czech.days(vacationDays)}", fontSize = 13.sp, color = Ind.blue, fontWeight = FontWeight.SemiBold)
+                if (month.openShifts > 0) {
+                    Text("Pozor: neuzavřená směna (${month.openShifts}) není v součtu.", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                }
+                BigActionButton("Export a odeslání", ActionKind.ACCENT, Modifier.fillMaxWidth(), iconRes = AppIcons.REPORT, height = 52.dp) { exportDialog = true }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BigActionButton("Dovolená", ActionKind.GLASS, Modifier.weight(1f), iconRes = AppIcons.VACATION, height = 48.dp) { vacationDialog = true }
                     FilterChip(
                         selected = onlyUnconfirmed,
                         onClick = { onlyUnconfirmed = !onlyUnconfirmed },
                         label = { Text("Jen nepotvrzené") },
                     )
                 }
-                val vacationDays = month.days.count { it.override == OverrideType.DOVOLENA }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = { vacationDialog = true }) { Text("Dovolená") }
-                    if (vacationDays > 0) Text("V tomto měsíci: $vacationDays dní")
-                }
             }
         }
         if (days.isEmpty()) {
-            Text("Žádné dny s chybějícím potvrzením.", Modifier.padding(16.dp))
+            item(key = "prazdno") { Text("Žádné dny s chybějícím potvrzením.", Modifier.padding(horizontal = 20.dp, vertical = 12.dp), color = Ind.onBgDim) }
         }
-        LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp)) {
-            items(days, key = { it.date.toString() }) { d ->
-                DayRow(d, d.date in unconfirmed) { onOpenDay(d.date) }
-            }
+        items(days, key = { it.date.toString() }) { d ->
+            DayRow(d, d.date in unconfirmed) { onOpenDay(d.date) }
         }
     }
 
@@ -217,6 +229,60 @@ fun MonthScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> Uni
     }
 }
 
+/** Řádek dne: nižší skleněná karta bez vnitřních okrajů, aby barevný proužek seděl na hraně. */
+@Composable
+private fun DayCard(onClick: () -> Unit, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        Modifier.fillMaxWidth().clip(shape).background(Color(0xE0122440))
+            .border(1.dp, Color.White.copy(alpha = 0.09f), shape).clickable(onClick = onClick),
+    ) { content() }
+}
+
+/** Sloupcový graf měsíce: zelená = běžná doba, oranžová = přesčas. */
+@Composable
+private fun HoursChart(month: MonthSummary) {
+    if (month.totalMinutes <= 0) return
+    val top = maxOf(8 * 60L, month.days.maxOf { it.minutes })
+    val desc = "Graf hodin po dnech, nejvíc ${WorkCalc.formatHm(top)}"
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(74.dp).padding(top = 6.dp).semantics { contentDescription = desc }) {
+            val n = month.days.size
+            val gap = 2.5.dp.toPx()
+            val w = (size.width - gap * (n - 1)) / n
+            val r = CornerRadius(2.dp.toPx())
+            // čára osmi hodin
+            val y8 = size.height * (1f - 480f / top)
+            drawLine(Color.White.copy(alpha = 0.22f), Offset(0f, y8), Offset(size.width, y8), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)))
+            month.days.forEachIndexed { i, d ->
+                val x = i * (w + gap)
+                val h = size.height * d.minutes / top
+                if (d.minutes <= 0) {
+                    val stub = 2.dp.toPx()
+                    drawRect(if (d.override != null) Ind.blue else Color.White.copy(alpha = 0.16f), Offset(x, size.height - stub), Size(w, stub))
+                } else {
+                    val over = size.height * d.overtimeMinutes / top
+                    drawRoundRect(Ind.green, Offset(x, size.height - h + over), Size(w, h - over), r)
+                    if (over > 0) drawRoundRect(Ind.orange, Offset(x, size.height - h), Size(w, over - 1.dp.toPx()), r)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            for (l in listOf("1.", "8.", "15.", "22.", "${month.days.size}.")) {
+                val end = l == "${month.days.size}."
+                Text(l, Modifier.weight(if (end) month.days.size - 21f else 7f), fontSize = 11.sp, lineHeight = 13.sp, color = Ind.textMuted, textAlign = if (end) TextAlign.End else TextAlign.Start)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StatusDot(Ind.green, size = 8.dp)
+            Text("  běžná doba", fontSize = 12.sp, color = Ind.textDim)
+            StatusDot(Ind.orange, Modifier.padding(start = 14.dp), size = 8.dp)
+            Text("  přesčas", fontSize = 12.sp, color = Ind.textDim)
+            Text("čárkovaně 8 h", Modifier.weight(1f), fontSize = 12.sp, color = Ind.textMuted, textAlign = TextAlign.End)
+        }
+    }
+}
+
 @Composable
 private fun DayRow(d: DaySummary, unconfirmed: Boolean, onClick: () -> Unit) {
     val special = d.flags.isNotEmpty()
@@ -224,34 +290,31 @@ private fun DayRow(d: DaySummary, unconfirmed: Boolean, onClick: () -> Unit) {
         unconfirmed -> Ind.orange
         d.pieces.isNotEmpty() -> Ind.green
         d.override != null -> Ind.blue
-        else -> Color(0xFFB7C1CE)
+        else -> Color.White.copy(alpha = 0.14f)
     }
-    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
-        SteelCard(padding = 0.dp, onClick = onClick) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)) {
+        DayCard(onClick) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(7.dp).fillMaxHeight().background(bar))
-                Icon(
-                    painterResource(R.drawable.ic_calendar_month), null,
-                    tint = if (special) Color(0xFFD32F2F) else Ind.textDim,
-                    modifier = Modifier.padding(start = 12.dp, end = 10.dp).size(24.dp),
-                )
+                Box(Modifier.width(5.dp).fillMaxHeight().background(bar))
+                Column(Modifier.width(58.dp).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(Fmt.dowShort(d.date), fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, color = if (special) Ind.redLight else Ind.textMuted)
+                    Text("${d.date.dayOfMonth}.", fontSize = 21.sp, lineHeight = 25.sp, fontWeight = FontWeight.ExtraBold, color = if (special) Ind.redLight else Ind.text)
+                }
                 Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                    Text(
-                        "${Fmt.dowShort(d.date)} ${Fmt.dateShort(d.date)}",
-                        fontWeight = FontWeight.ExtraBold, fontSize = 17.sp,
-                        color = if (special) Color(0xFFD32F2F) else Ind.text,
-                    )
-                    if (d.pieces.isNotEmpty()) Text(d.pieces.joinToString(",  ") { "${it.startText()}–${it.endText()}" }, fontSize = 14.sp, color = Ind.textDim)
+                    if (d.pieces.isEmpty() && d.override == null && !unconfirmed && DayFlag.HOLIDAY !in d.flags) {
+                        Text(if (special) "Volno" else "Bez záznamu", fontSize = 14.sp, color = Ind.textMuted)
+                    }
+                    if (d.pieces.isNotEmpty()) Text(d.pieces.joinToString(",  ") { "${it.startText()}–${it.endText()}" }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ind.text)
                     d.override?.let { Text(if (it == OverrideType.DOVOLENA) "Dovolená" else "${it.code} – ${it.label}", fontSize = 14.sp, color = Ind.blue, fontWeight = FontWeight.SemiBold) }
                     if (d.workLabels.isNotEmpty()) {
                         Text(d.workLabels.joinToString(" · "), fontSize = 13.sp, color = Ind.amberText)
                     } else if (DayFlag.HOLIDAY in d.flags) {
                         Text("Svátek: ${d.holidayName}", fontSize = 13.sp, color = Ind.amberText)
                     }
-                    if (unconfirmed) Text("Čeká na potvrzení", fontSize = 13.sp, color = Color(0xFFC62828), fontWeight = FontWeight.Bold)
+                    if (unconfirmed) Text("Čeká na potvrzení", fontSize = 13.sp, color = Ind.redLight, fontWeight = FontWeight.Bold)
                 }
                 if (d.minutes > 0) {
-                    Text("${d.minutes / 60} h ${"%02d".format(d.minutes % 60)} min", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = Ind.text)
+                    Text("${WorkCalc.formatHm(d.minutes)} h", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = Ind.text)
                 }
                 Icon(painterResource(R.drawable.ic_chevron_right), null, tint = Ind.textMuted, modifier = Modifier.padding(horizontal = 6.dp).size(24.dp))
             }
@@ -289,10 +352,12 @@ fun DayDetailScreen(vm: MainViewModel, state: UiState, date: LocalDate, onBack: 
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        day.holidayName?.let { Text("Státní svátek: $it", color = MaterialTheme.colorScheme.tertiary) }
-        if (day.workLabels.isNotEmpty()) Text(day.workLabels.joinToString(" · "), color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
-        Text("Odpracováno: ${WorkCalc.formatHm(day.minutes)} h", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        if (day.overtimeMinutes > 0) Text("Z toho přesčas (po 15:30): ${WorkCalc.formatHm(day.overtimeMinutes)} h")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricTile(WorkCalc.formatHm(day.minutes), "odpracováno", Modifier.weight(1f))
+            MetricTile(WorkCalc.formatHm(day.overtimeMinutes), "přesčas po 15:30", Modifier.weight(1f), color = if (day.overtimeMinutes > 0) Ind.amberText else Ind.text)
+        }
+        day.holidayName?.let { Text("Státní svátek: $it", color = Ind.amberText) }
+        if (day.workLabels.isNotEmpty()) Text(day.workLabels.joinToString(" · "), color = Ind.amberText, fontWeight = FontWeight.Bold)
         if (day.pieces.size > DocxExporter.SLOTS_PER_DAY) {
             Text(
                 "Tento den má víc výjezdů, než má formulář sloupců – v exportu bude „viz příloha“ a všechny intervaly na druhé straně.",
@@ -347,13 +412,12 @@ fun DayDetailScreen(vm: MainViewModel, state: UiState, date: LocalDate, onBack: 
                 }
             }
         }
-        Button(onClick = {
+        BigActionButton("Přidat interval", ActionKind.ACCENT, Modifier.fillMaxWidth(), iconRes = AppIcons.TRIP, height = 52.dp) {
             editing = ShiftDraft(null, date, LocalTime.of(7, 0), LocalTime.of(15, 30), false, "", null)
-        }, modifier = Modifier.fillMaxWidth()) { Text("Přidat interval") }
+        }
 
         // --- ruční označení dne (bez odpracovaného času) -----------------------------------
-        SectionCard("Označení dne") {
-            Text(day.override?.let { "${it.code} – ${it.label}" } ?: "Bez označení")
+        SectionCard("Označení dne", iconRes = AppIcons.VACATION, summary = day.override?.label ?: "Bez označení") {
             Text("Dovolená, nemoc, lékař, náhradní volno apod. Zapisuje se zkratkou z vysvětlivek formuláře a nepřidává žádné hodiny.", style = MaterialTheme.typography.bodySmall)
             Box {
                 OutlinedButton(onClick = { overrideMenu = true }) { Text("Změnit označení") }

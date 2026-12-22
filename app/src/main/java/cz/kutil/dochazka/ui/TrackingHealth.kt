@@ -12,10 +12,10 @@ import cz.kutil.dochazka.track.WifiHelper
  * aplikace má potřebná oprávnění a sledování už aspoň jednou zaznamenalo odchod nebo návrat.
  */
 enum class Health(val color: Color, val label: String) {
-    OK(Color(0xFF2E9A35), "funguje"),
-    LIMITED(Color(0xFFE08600), "omezená spolehlivost"),
-    BROKEN(Color(0xFFD32F2F), "nefunguje"),
-    OFF(Color(0xFF8A96A6), "vypnuto / nelze zjistit"),
+    OK(Color(0xFF6EE27F), "funguje"),
+    LIMITED(Color(0xFFFFB648), "omezená spolehlivost"),
+    BROKEN(Color(0xFFFF6B5E), "nefunguje"),
+    OFF(Color(0xFF9AA8BA), "vypnuto / nelze zjistit"),
 }
 
 data class HealthItem(val health: Health, val title: String, val detail: String)

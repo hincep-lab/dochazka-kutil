@@ -47,7 +47,7 @@ private fun levelColor(level: Level): Color = when (level) {
 private fun StatusRow(level: Level, title: String, detail: String, action: String? = null, onAction: (() -> Unit)? = null) {
     SteelCard(padding = 0.dp) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.padding(top = 4.dp).size(16.dp).clip(CircleShape).background(levelColor(level)))
+            Box(Modifier.padding(top = 4.dp).size(12.dp).clip(CircleShape).background(levelColor(level)))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, fontWeight = FontWeight.Bold)
                 Text(detail, style = MaterialTheme.typography.bodySmall)

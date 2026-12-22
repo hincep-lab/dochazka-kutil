@@ -3,7 +3,6 @@ package cz.kutil.dochazka.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -12,7 +11,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Průmyslový instalatérský design: tmavě modré mokré pozadí, chromové trubky a armatury,
- * světlé karty z kartáčovaného kovu, lesklá tlačítka. Zelená = běžící směna, červená = konec.
+ * karty z matného tmavého skla na všech obrazovkách, lesklá tlačítka. Zelená = běžící směna, červená = konec.
  * Nemění se podle tapety ani systémového režimu.
  */
 object Ind {
@@ -32,22 +31,25 @@ object Ind {
     val orange = Color(0xFFF59E1B)
     val orangeDeep = Color(0xFFC97508)
     val onOrange = Color(0xFF1F1200)
-    val green = Color(0xFF3AA34C)
+    val green = Color(0xFF3DCB7C)
     val greenDeep = Color(0xFF1D6A2C)
     val greenLight = Color(0xFF6EE27F)
     val red = Color(0xFFE5483C)
     val redDeep = Color(0xFFA51F17)
     val amber = Color(0xFFF5B841)
     val amberDeep = Color(0xFF8A5A00)
-    /** Oranžový text čitelný na světlé kovové kartě. */
-    val amberText = Color(0xFFB45F00)
-    val blue = Color(0xFF2F6FE0)
+    /** Oranžový text na skleněné kartě. */
+    val amberText = Color(0xFFFFC46B)
+    val blue = Color(0xFF6DB3FF)
+    val blueDeep = Color(0xFF2F6FE0)
+    /** Víkendy, svátky a chybové texty na tmavé kartě. */
+    val redLight = Color(0xFFFF8F86)
     val blueLight = Color(0xFF9FC5FF)
 
-    // Text na SVĚTLÝCH kovových kartách (většina obsahu).
-    val text = Color(0xFF14233A)
-    val textDim = Color(0xFF45566E)
-    val textMuted = Color(0xFF66768C)
+    // Text na skleněných kartách (většina obsahu).
+    val text = Color(0xFFF4F7FB)
+    val textDim = Color(0xFFBFCDE0)
+    val textMuted = Color(0xFF9DB0C8)
 
     // Text přímo na TMAVÉM mokrém pozadí.
     val onBg = Color(0xFFF4F7FB)
@@ -82,43 +84,10 @@ private val Scheme = darkColorScheme(
     surfaceContainer = Ind.surface,
     surfaceContainerHigh = Ind.surface,
     surfaceContainerHighest = Ind.surfaceHi,
-    outline = Ind.outline,
-    outlineVariant = Color(0xFF24395A),
+    outline = Color(0xFF7F97B8),
+    outlineVariant = Color(0xFF34507A),
     inverseSurface = Ind.metalLight,
     inverseOnSurface = Ind.bg,
-)
-
-/** Barvy uvnitř světlých kovových karet – tmavý text, modré ovládací prvky. */
-val CardScheme = lightColorScheme(
-    primary = Color(0xFF1F5FCC),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFD6E4FA),
-    onPrimaryContainer = Color(0xFF0B2A5C),
-    secondary = Color(0xFF3A5478),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDCE4EF),
-    onSecondaryContainer = Ind.text,
-    tertiary = Ind.amberText,
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFFE3C2),
-    onTertiaryContainer = Color(0xFF3A2000),
-    error = Color(0xFFC62828),
-    onError = Color.White,
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF5C0E0A),
-    background = Color(0xFFE9EDF2),
-    onBackground = Ind.text,
-    surface = Color(0xFFF2F5F8),
-    onSurface = Ind.text,
-    surfaceVariant = Color(0xFFDDE3EA),
-    onSurfaceVariant = Ind.textDim,
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF2F5F8),
-    surfaceContainer = Color(0xFFE9EDF2),
-    surfaceContainerHigh = Color(0xFFE3E8EE),
-    surfaceContainerHighest = Color(0xFFDDE3EA),
-    outline = Color(0xFF7D8B9E),
-    outlineVariant = Color(0xFFB7C1CE),
 )
 
 /** Moderní písmo Manrope (Google Fonts, licence OFL – tools/fonts/Manrope-OFL.txt), přibalené v aplikaci. */
@@ -132,7 +101,7 @@ val Manrope = androidx.compose.ui.text.font.FontFamily(
 )
 
 private val Type = Typography().let { t ->
-    fun TextStyle.m() = copy(fontFamily = Manrope)
+    fun TextStyle.m() = copy(fontFamily = Manrope, letterSpacing = 0.sp)
     t.copy(
         displayLarge = t.displayLarge.m(), displayMedium = t.displayMedium.m(), displaySmall = t.displaySmall.m(),
         headlineLarge = t.headlineLarge.m().copy(fontWeight = FontWeight.ExtraBold),
