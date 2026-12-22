@@ -124,6 +124,24 @@ class ScreenshotTests {
     @Config(qualifiers = "w360dp-h1700dp-xxhdpi")
     fun homeWorkingNarrow() = home("10_prehled_uzky_displej", craftedState(open = true, pending = false))
 
+    /** Konec stránky: Kutil stojí na podlaze pod kartami a nic nezakrývá. */
+    @Test
+    @Config(qualifiers = "w384dp-h832dp-xxhdpi")
+    fun homeEndWithKutil() {
+        cz.kutil.dochazka.ui.PlumberDebug.script = { cz.kutil.dochazka.ui.Act.TUB to 6f }
+        try {
+            val vm = MainViewModel(ApplicationProvider.getApplicationContext())
+            shoot("37_prehled_konec_kutil") {
+                Box(Modifier.fillMaxSize()) {
+                    WetBackground()
+                    HomeScreen(vm, craftedState(open = true, pending = false, hoursAgo = 9.4), onOpenDay = {}, onOpenTab = {}, onEndWork = {}, onOpenDiag = {}, startAtEnd = true)
+                }
+            }
+        } finally {
+            cz.kutil.dochazka.ui.PlumberDebug.script = null
+        }
+    }
+
     /** Šířka Galaxy S24 Ultra ve výchozím nastavení. */
     @Test
     @Config(qualifiers = "w384dp-h832dp-xxhdpi")

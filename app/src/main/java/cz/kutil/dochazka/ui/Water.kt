@@ -1,5 +1,6 @@
 package cz.kutil.dochazka.ui
 
+import androidx.compose.ui.graphics.drawscope.translate
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -630,14 +631,16 @@ fun OverflowOverlay(
                 }
             }
             val wdt = (if (i == 2) 3.5f else 5f) * u * k
-            drawPath(path, water.copy(alpha = 0.40f * k), style = Stroke(wdt * 1.8f, cap = StrokeCap.Round))
-            drawPath(path, water.copy(alpha = 0.75f * k), style = Stroke(wdt, cap = StrokeCap.Round))
+            drawPath(path, water.copy(alpha = 0.16f * k), style = Stroke(wdt * 1.9f, cap = StrokeCap.Round))
+            drawPath(path, water.copy(alpha = 0.42f * k), style = Stroke(wdt, cap = StrokeCap.Round))
+            // světlá hrana dává pramínku objem
+            translate(left = -wdt * 0.28f) { drawPath(path, Color.White.copy(alpha = 0.38f * k), style = Stroke(1f * u, cap = StrokeCap.Round)) }
             // proudění: bílé odlesky běží po pramínku dolů
             drawPath(
-                path, Color.White.copy(alpha = 0.75f * k),
+                path, Color.White.copy(alpha = 0.40f * k),
                 style = Stroke(
                     1.4f * u, cap = StrokeCap.Round,
-                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10 * u, 26 * u), -(t * 90f * u) % (36 * u)),
+                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(16 * u, 74 * u), -(t * 90f * u) % (90 * u)),
                 ),
             )
             // kapky, které odskakují

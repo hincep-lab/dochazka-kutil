@@ -96,6 +96,8 @@ fun HomeScreen(
     onOpenTab: (Tab) -> Unit,
     onEndWork: () -> Unit,
     onOpenDiag: () -> Unit,
+    /** Otevřít rovnou na konci stránky (snímky obrazovek v testech). */
+    startAtEnd: Boolean = false,
 ) {
     val context = LocalContext.current
     val perm = rememberPermStatus()
@@ -153,7 +155,7 @@ fun HomeScreen(
     }
 
     val kutilPoke = remember { KutilPoke() }
-    val scroll = rememberScrollState()
+    val scroll = rememberScrollState(if (startAtEnd) 100_000 else 0)
     // Kutil bydlí na podlaze pod kartami – posouvá se se stránkou a nikdy nezakrývá text ani tlačítka
     val kutilShift = { scroll.maxValue - scroll.value }
     val kutilHalf = with(LocalDensity.current) { (StageHeight / 2).roundToPx() }
