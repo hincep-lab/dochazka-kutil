@@ -58,6 +58,7 @@ internal val KUTIL_BOXES: Map<String, KBox> = mapOf(
     "stroj" to KBox(R.drawable.k_stroj, -31.2f, -48.8f, 23.8f, 0.6f),
     "buben" to KBox(R.drawable.k_buben, -17.8f, -17.8f, 17.8f, 17.8f),
     "odpad" to KBox(R.drawable.k_odpad, -11.0f, -23.8f, 11.0f, 2.6f),
+    "cepice_cela" to KBox(R.drawable.k_cepice_cela, -13.4f, -16.4f, 12.0f, -1.2f),
     "paze_stin" to KBox(R.drawable.k_paze_stin, -12.0f, -11.0f, 12.0f, 19.0f),
     "pest_stin" to KBox(R.drawable.k_pest_stin, -10.0f, -9.0f, 12.0f, 25.0f),
     "palec_stin" to KBox(R.drawable.k_palec_stin, -10.0f, -9.0f, 15.0f, 25.0f),

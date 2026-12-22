@@ -139,7 +139,7 @@ internal fun DrawScope.drawPlumber(p: Pose, floorY: Float, u: Float) {
             }
         }
         // létající čepice
-        if (p.capLift > 0.5f) sprite("cepice", Offset(HEAD_X * u * p.facing, HEAD_Y * u - p.capLift), u * HEAD_K, p.capSpin, flip = p.facing < 0)
+        if (p.capLift > 0.5f) sprite("cepice_cela", Offset(HEAD_X * u * p.facing, HEAD_Y * u - p.capLift), u * HEAD_K, p.capSpin, flip = p.facing < 0)
         if (p.carry == 2) sprite("kachna", Offset(17 * u * p.facing, -44 * u), 0.8f * u, flip = p.facing < 0)
         if (p.zzz) for (i in 0 until 3) {
             val q = (t * 0.45f + i / 3f) % 1f
