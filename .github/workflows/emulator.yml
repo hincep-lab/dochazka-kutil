@@ -50,9 +50,9 @@ jobs:
             "$ADB" shell am start -W -S -n "$P/cz.kutil.dochazka.debug.PreviewActivity" $X
             sleep 9
             "$ADB" shell screenrecord --time-limit 7 --bit-rate 16000000 /sdcard/r.mp4
-            "$ADB" pull /sdcard/r.mp4 s/$m.mp4
-            ffmpeg -loglevel error -i s/$m.mp4 -vsync 0 -vf "select='gt(scene,-1)'" -frames:v 400 -q:v 4 s/${m}_%03d.jpg
-            echo "SNIMKU $m: $(ls s/${m}_*.jpg | wc -l)"
+            sleep 3; "$ADB" pull /sdcard/r.mp4 s/$m.mp4
+            "$ADB" exec-out screencap -p > s/$m.png
+            ls -la s/$m.*
           done
           "$ADB" logcat -d | grep -iE "AndroidRuntime|RuntimeShader|SkSL|dochazka.*(E|W) " | tail -40 || true
       - name: Výpis do záznamu
@@ -61,8 +61,8 @@ jobs:
           cd s 2>/dev/null || exit 0
           put() { echo "SHOT_BEGIN $2"; base64 -w 200 "$1"; echo "SHOT_END"; }
           for m in home work over widget COFFEE TV TUB; do
-            L=$(ls ${m}_*.jpg | tail -1); [ -f "$L" ] && put "$L" "emu_$m"
+            [ -s $m.png ] && ffmpeg -loglevel error -y -i $m.png -q:v 3 $m.jpg && put $m.jpg "emu_$m" || true
           done
           for m in home COFFEE; do
-            ffmpeg -loglevel error -y -i $m.mp4 -c:v libx264 -crf 24 -an -pix_fmt yuv420p v_$m.mp4 && put v_$m.mp4 "vid_$m"
+            ffmpeg -loglevel error -y -i $m.mp4 -c:v libx264 -crf 24 -an -pix_fmt yuv420p v_$m.mp4 && put v_$m.mp4 "vid_$m" || true
           done
