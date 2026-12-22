@@ -14,7 +14,7 @@ def save(im, p, q=90):
 save(shadow(op('g_odtokova_mrizka'), 0, 6, 9, .6), D + 'g_odtokova_mrizka.webp')
 import numpy as np
 a = np.asarray(Image.open(f'{S}/bg_wet.png').convert('RGB')).astype(np.float32) / 255; l = a.max(2, keepdims=True)      # zklidnit nejsvětlejší místo pod stropem
-a = a * np.where(l > .34, .34 + (l - .34) * .22, l) / np.maximum(l, 1e-4); a = (a ** .90) * np.array([1.0, 1.06, 1.16])
+a = a * np.where(l > .27, .27 + (l - .27) * .13, l) / np.maximum(l, 1e-4); a = (a ** .90) * np.array([1.0, 1.06, 1.16])
 save(Image.fromarray((a.clip(0, 1) * 255).astype(np.uint8)), D + 'bg_wet.webp', 88)
 Image.open(f'{S}/caustics.webp').save(D + 'water_caustics.webp', quality=82, method=6)
 i = op('ikona'); os.makedirs(RES + 'drawable-xxxhdpi', exist_ok=True); save(shadow(i, 0, 8, 10, .45), RES + 'drawable-xxxhdpi/ic_launcher_fg.webp', 94)

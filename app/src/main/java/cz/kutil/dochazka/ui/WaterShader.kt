@@ -19,7 +19,10 @@ import kotlin.math.sqrt
  * Shadery: res/raw/water.agsl a rivulet.agsl, náhled na počítači: tools/render3d/water.py.
  */
 class WaterFx @RequiresApi(Build.VERSION_CODES.TIRAMISU) constructor(waterSrc: String, rivuletSrc: String) {
-    private val water = RuntimeShader(waterSrc)
+    // Dvě menší varianty místo jedné velké: co se nemění, je konstanta, takže se nepotřebné větve vůbec
+    // nepřipravují. Příprava výpočtu při prvním zobrazení je tak kratší a druhá varianta vznikne, až když je potřeba.
+    private val drip by lazy(LazyThreadSafetyMode.NONE) { RuntimeShader(fix(waterSrc, FIXED + mapOf("flow" to 0f))) }
+    private val pour by lazy(LazyThreadSafetyMode.NONE) { RuntimeShader(fix(waterSrc, FIXED + mapOf("form" to 0f, "dropY" to -100f, "warm" to 0f))) }
     private val rivulet = RuntimeShader(rivuletSrc)
     private val paint = Paint()
     private var lastHit = -100f
@@ -29,17 +32,14 @@ class WaterFx @RequiresApi(Build.VERSION_CODES.TIRAMISU) constructor(waterSrc: S
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     fun drawWater(d: DrawScope, t: Float, surfPx: Float, nxPx: Float, flow: Float, warm: Boolean, animate: Boolean, drip: DripSync?): Unit = with(d) {
         val surf = surfPx / density
+        val pouring = flow > 0.12f
+        val water = if (pouring) pour else drip
         water.setFloatUniform("res", size.width, size.height)
         water.setFloatUniform("den", density)
         water.setFloatUniform("org", 0f, 0f)
         water.setFloatUniform("t", t)
         water.setFloatUniform("surf", surf)
-        water.setFloatUniform("flow", if (animate) flow else if (flow > 0.12f) flow else 0f)
         water.setFloatUniform("nx", nxPx / density)
-        water.setFloatUniform("warm", if (warm) 1f else 0f)
-        water.setFloatUniform("part", 0f)
-        water.setFloatUniform("rose", 1f)
-        water.setFloatUniform("calm", 0f)
         var since = -1f
         var dropY = -100f
         var form = 0f
@@ -60,8 +60,11 @@ class WaterFx @RequiresApi(Build.VERSION_CODES.TIRAMISU) constructor(waterSrc: S
             if (t - lastHit < DRIP_PERIOD_S) since = t - lastHit
         }
         water.setFloatUniform("since", since)
-        water.setFloatUniform("dropY", dropY)
-        water.setFloatUniform("form", form)
+        if (pouring) water.setFloatUniform("flow", flow) else {
+            water.setFloatUniform("warm", if (warm) 1f else 0f)
+            water.setFloatUniform("dropY", dropY)
+            water.setFloatUniform("form", form)
+        }
         paint.shader = water
         drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
     }
@@ -102,6 +105,13 @@ class WaterFx @RequiresApi(Build.VERSION_CODES.TIRAMISU) constructor(waterSrc: S
     }
 
     private companion object {
+        /** V aplikaci je vždy celá scéna se sprchou; ostatní režimy shaderu používají jen snímky pro widget. */
+        val FIXED = mapOf("part" to 0f, "calm" to 0f, "rose" to 1f)
+
+        /** Uniformy s pevnou hodnotou přepíše na konstanty. */
+        fun fix(src: String, values: Map<String, Float>): String =
+            values.entries.fold(src) { s, (n, v) -> s.replace(Regex("uniform float $n;"), "const float $n = float($v);") }
+
         const val FORM = 1.7f
         const val GRAVITY = 900f
         const val DROP_TOP = 9.5f

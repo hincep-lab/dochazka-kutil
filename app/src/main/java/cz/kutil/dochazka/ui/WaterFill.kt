@@ -60,9 +60,11 @@ fun DrawScope.waterFill(r: Rect, level: Float, seed: Float = 0f, strong: Boolean
     val a = if (strong) 1f else 0.82f
     drawPath(body, Brush.verticalGradient(0f to WaterMid.copy(alpha = a), 1f to WaterLow.copy(alpha = a), startY = y, endY = r.bottom))
     val crest = Path().apply { for (i in 0..12) { val x = r.left + r.width * i / 12f; if (i == 0) moveTo(x, wave(x)) else lineTo(x, wave(x)) } }
+    // u krátkých dnů prochází hladina za údajem o hodinách: tam ať je jen naznačená
+    val c = if (level < 0.55f) 0.30f else 1f
     if (amp > 0f) {
         drawPath(crest, WaterTop.copy(alpha = 0.35f), style = Stroke(4f * density))
-        drawPath(crest, Color(0xFFD5F0FF).copy(alpha = 0.9f), style = Stroke(1.1f * density))
+        drawPath(crest, Color(0xFFD5F0FF).copy(alpha = 0.9f * c), style = Stroke(1.1f * density))
     }
 }
 

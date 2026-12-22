@@ -60,6 +60,7 @@ class PreviewActivity : ComponentActivity() {
             loaded = true,
             settings = SettingsEntity(onboardingDone = true, trackingEnabled = true, trackState = if (hours != null) "WORKING" else "HOME"),
             shifts = shifts,
+            pending = if (mode == "pending") listOf(cz.kutil.dochazka.data.PendingEventEntity(id = 5, type = "START", eventDetectedAt = now - 9 * 60_000, promptCreatedAt = now - 8 * 60_000)) else emptyList(),
         )
         setContent {
             DochazkaTheme {
