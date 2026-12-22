@@ -2,7 +2,7 @@
 import numpy as np, bpy, math
 import sdf as D
 from sdf import G, ell, box, cap, path, smin, smax, ss, noise, surface, hair
-from hlava2 import new_mat, bump, vcol, hairmat
+from hlava2 import light, new_mat, bump, vcol, hairmat
 S = .1; Q = [1.0]
 def grid(lo, hi, h=.24): return G(lo, hi, h * Q[0])
 def put(o): o.scale = (S,) * 3; return o
@@ -97,14 +97,24 @@ def paze():
     for k, (z, R0) in enumerate(((-10.3, 4.55), (-11.6, 4.45))): d = np.minimum(d, np.sqrt(np.maximum(np.abs(r - R0) - .15, 0) ** 2 + np.maximum(np.abs(g.Z - z - .3 * np.sin(an * 2 + k * 2)) - .55, 0) ** 2) - .50)
     mesh(g, d, fabric('flanel', sheen=.5), lambda x, y, z: plaid(np.arctan2(x, -y) * 5.2 + .8 + 1.5 * (z < -9.6), z + 2.2 + 2.0 * (z < -9.6) + 1.7 * (z < -10.95), folds(x, y, z * 1.4, seed=31)))
 def predlokti(kind='pest'):
+    light((-1, -5, -7), (4, 4), 420, (1, .93, .85), (0, 0, -1)); light((3, -2, -7), (4, 4), 200, (.8, .9, 1), (0, 0, -1))      # ruka se otáčí i vzhůru, konečky nesmí být černé
     g = grid((-7, -7, -21), (11, 7, 6), .17); X, Y, Z = g.X, g.Y, g.Z; rng = np.random.default_rng(3); sk = vcol(new_mat('kuzer', Roughness=.46, Subsurface_Weight=.3, Subsurface_Scale=.06)); next(b for b in sk.node_tree.nodes if b.type == 'BSDF_PRINCIPLED').inputs['Subsurface Radius'].default_value = (1, .32, .16)
     a = smin(cap(g, (0, 0, 0), (0, 0, -9), 3.5, 2.75), ell(g, (.5, 0, -3.2), (3.9, 3.5, 4.4)), 2); mesh(g, a, bump(sk, 2.2, .1), lambda x, y, z: np.array([.80, .42, .27]) * (.92 + .16 * noise(x, y, z))[:, None])
     P, N = surface(g, a, 700, rng, lambda p, n: (p[:, 2] < -1) & (p[:, 2] > -8)); t = np.linspace(0, 1, 5)[None, :, None]; dr = np.stack([rng.normal(0, .3, len(P)), rng.normal(0, .3, len(P)), -np.ones(len(P))], 1); L = rng.uniform(.45, .95, len(P))[:, None, None]; put(hair(P[:, None] + t * L * (dr * .8 + N * .45)[:, None], hairmat('chlup', .7, .5), .03))
     r = np.sqrt(X ** 2 + Y ** 2); an = np.arctan2(X, Y); fl = 3.25 + .75 * ss(-10, -6.6, Z); gl = np.sqrt(np.maximum(np.abs(r - fl) - .18, 0) ** 2 + np.maximum(np.abs(Z + 8.6 + .2 * np.sin(an * 3)) - 1.9, 0) ** 2) - .30
-    h = ell(g, (-.1, .3, -12.9), (3.5, 2.7, 3.5)); h = smin(h, cap(g, (0, 0, -9), (0, 0, -12), 3.0, 3.1), 1.2)
-    for i in range(4): z = -10.9 - i * 1.68 - (i == 3) * -.12; q = path(g, [(-1.9, -2.3, z), (1.7, -3.0, z - .05), (3.35, -1.7, z - .1), (3.1, .2, z - .1)], [1.0, 1.02, 1.0, .9]); h = smin(h, q, .32)
-    th = path(g, [(-1.0, -1.8, -9.9), (2.6, -2.7, -9.4), (5.2, -2.6, -9.0), (7.6, -2.4, -9.5 + .9)], [1.4, 1.35, 1.25, 1.1]) if kind == 'palec' else path(g, [(-2.4, -1.6, -10.2), (-.9, -3.5, -11.2), (1.4, -4.3, -12.2)], [1.35, 1.25, 1.1]); h = smin(h, th, .35)
-    h = h + .10 * np.exp(-(np.abs(np.sin(Z * .9 + noise(X, Y, Z) * 2)) / .12) ** 2) * ss(-9, -11, Z) - .15 * noise(X * .8, Y * .8, Z * .8); m = leather(); mesh(g, np.minimum(h, gl), m, lambda x, y, z: leath(x, y, z, (.36, .155, .05)) * (1 - .5 * ss(.3, .1, np.abs(z + 7.4)) * (z > -9))[:, None])
+    # pravá ruka zvenku: hřbet ke kameře (-y), palec dopředu (+x), prsty vedle sebe a sevřené dovnitř (+y); zad = levá ruka zevnitř (zrcadlo)
+    m_ = -1 if kind == 'pest_zad' else 1; k = G.__new__(G); k.X, k.Y, k.Z = X, Y * m_, Z
+    h = smin(cap(k, (0, 0, -8.6), (.1, 0, -10.5), 2.9, 2.9), box(k, (.15, -.1, -12.2), (3.25, 1.75, 2.9), (0, 0, 0), 1.5), 1.6)
+    for i, x in enumerate((2.75, 1.0, -.75, -2.4)):
+        r_ = (1.02, 1.08, 1.02, .90)[i]; e = (0, .35, .1, -.45)[i]; q = path(k, [(x * .95, -1.0, -13.4), (x, -.75, -14.6 - e), (x, 1.2, -15.9 - e), (x, 3.0, -14.6 - e), (x, 2.7, -12.6)], [r_ * .95, r_ * 1.06, r_, r_ * .95, r_ * .85]); h = smin(h, q, .45)
+    th = path(k, [(1.6, .1, -9.9), (3.7, .1, -11.0), (5.6, -.1, -10.9), (8.0, -.1, -10.0)], [1.5, 1.4, 1.28, 1.12]) if kind == 'palec' else path(k, [(1.7, .2, -9.9), (3.7, .7, -11.7), (3.8, 1.9, -13.6), (2.5, 3.2, -14.6)], [1.45, 1.4, 1.25, 1.1])
+    h = smin(h, th, .7); h = h - .15 * noise(X * .8, Y * .8, Z * .8); m = leather()
+    def gc(x, y, z):
+        c = leath(x, y, z, (.50, .25, .095)) * (1 - .5 * ss(.3, .1, np.abs(z + 7.4)) * (z > -9))[:, None]
+        if m_ > 0:      # tři prošité švy na hřbetě
+            e = np.min([np.abs(x - q) for q in (1.85, .1, -1.6)], 0); k_ = (ss(.24, .1, e) * (y < 0) * (z < -10.6) * (z > -13.6) * (np.mod(z, .9) < .55))[:, None]; c = c * (1 - k_) + np.array([.62, .42, .18]) * k_
+        return c
+    mesh(g, np.minimum(h, gl), m, gc)
 def hasak():
     """hasák: rukojeť z litiny, matice, zubaté čelisti; kloub = dlaň, čelisti dolů"""
     g = grid((-9, -4, -30), (6, 4, 8), .14); X, Y, Z = g.X, g.Y, g.Z; red = new_mat('lak', Base_Color=(.62, .018, .010), Roughness=.27, Coat_Weight=1.0, Coat_Roughness=.08); bump(red, 1.6, .12, 4, dist=.02); st = new_mat('ocel2', Base_Color=(.50, .52, .55), Metallic=1.0, Roughness=.30); bump(st, 3, .15, 5, dist=.01)

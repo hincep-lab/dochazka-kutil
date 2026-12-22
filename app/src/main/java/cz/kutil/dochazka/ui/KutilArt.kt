@@ -187,9 +187,9 @@ private fun DrawScope.drawKutilArm(p: Pose, u: Float, back: Boolean) {
             sprite(if (p.carry == 3) "pivo" else "kafe", wr, u, -70f * drink)
             if (p.carry == 4 && drink < 0.5f) steam(Offset(wr.x + 3.5f * u, wr.y - 9 * u), p.stride / 14f, u)
         }
-        !p.noTool -> sprite("hasak", wr, u, -fa)
+        !p.noTool -> sprite("hasak", wr, u, -fa - 38f * (1f - abs(a) / 90f).coerceIn(0f, 1f)) // spuštěná ruka drží hasák šikmo přes dlaň
     }
-    val hand = if (thumb) "palec" else "pest"
+    val hand = if (thumb) "palec" else if (back) "pest_zad" else "pest" // bližší ruka hřbetem k nám
     if (!back) {
         val d = Offset(-1.2f * u, 1.6f * u)
         sprite("${hand}_stin", el + d, u, -fa, alpha = 0.45f)
