@@ -120,6 +120,9 @@ internal fun DrawScope.drawPlumber(p: Pose, floorY: Float, u: Float) {
                 rotate(p.lean * 30f, pivot = Offset(0f, HIP * u)) {
                     drawKutilArm(p, u, back = true)
                     sprite("trup", Offset(0f, breathe * 0.3f), u)
+                    // zvednutá ruka jde za hlavu, ať nezakrývá obličej
+                    val armBehind = abs(p.armR) > 112f && !p.thumb && !p.plungerOnFace && p.carry != 3 && p.carry != 4
+                    if (armBehind) drawKutilArm(p, u, back = false)
                     val head = Offset(HEAD_X * u, HEAD_Y * u + breathe)
                     val nod = 1.5f * sin(t * 1.7f) + if (p.zzz) 10f + 4f * sin(t * 0.8f) else 0f
                     if (p.headgear == 1) {
@@ -134,7 +137,7 @@ internal fun DrawScope.drawPlumber(p: Pose, floorY: Float, u: Float) {
                         drawDrop(Offset(head.x + (i * 6f - 5f) * u, head.y - 6 * u + q * 20 * u), 1.1f * u, 1.3f)
                     }
                     if (p.plungerOnFace) sprite("zvon", Offset(head.x + 41 * u, head.y + 1 * u), u * 0.9f, 90f)
-                    drawKutilArm(p, u, back = false)
+                    if (!armBehind) drawKutilArm(p, u, back = false)
                 }
             }
         }
@@ -170,6 +173,9 @@ private fun DrawScope.drawKutilArm(p: Pose, u: Float, back: Boolean) {
     var fa = a + (25f + 35f * abs(a) / 180f) * (if (a >= 0) 1 else -1) // loket se ohýbá víc, když je ruka nahoře
     val thumb = p.thumb && !back
     if (thumb) { a = 32f; fa = 98f }
+    // pití: loket dopředu, ruka k puse
+    val drink = if (!back && (p.carry == 3 || p.carry == 4)) ((p.armR - 90f) / 75f).coerceIn(0f, 1f) else 0f
+    if (drink > 0f) { a = 90f - 28f * drink; fa = 132f + 46f * drink }
     val el = polar(sh, 11 * u, a)
     val wr = polar(el, 12.6f * u, fa)
     if (!back) when {
@@ -178,7 +184,6 @@ private fun DrawScope.drawKutilArm(p: Pose, u: Float, back: Boolean) {
         p.tape -> sprite("paska", wr, u, -fa)
         p.carry == 3 || p.carry == 4 -> {
             // nápoj zůstává rovně, při pití se nakloní k puse
-            val drink = ((p.armR - 90f) / 75f).coerceIn(0f, 1f)
             sprite(if (p.carry == 3) "pivo" else "kafe", wr, u, -70f * drink)
             if (p.carry == 4 && drink < 0.5f) steam(Offset(wr.x + 3.5f * u, wr.y - 9 * u), p.stride / 14f, u)
         }
