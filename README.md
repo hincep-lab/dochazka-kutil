@@ -56,6 +56,15 @@ validuje; pokud by neodpovídala, export skončí chybou místo zápisu naslepo.
 - dovolená, nemoc, lékař… → zkratka podle vysvětlivek formuláře (D, N, P, NV…), bez hodin
 - `PŘESČAS. HODINY` se nevyplňuje (definice přesčasu není zadaná)
 
+### Novinky verze 10
+
+- **Nový vzhled celé aplikace:** potrubí kolem hlavní obrazovky, sprcha a voda, která přibývá podle odpracované doby; stejný styl mají kalendář, výkaz, potvrzení, nastavení i průvodce.
+- **Kalendář a výkaz:** dny se plní podle hodin, u každého dne je časová osa, přesčas je oranžový.
+- **Widget** s časovačem, sprchou a tlačítkem Začít / Ukončit práci.
+- **Instalatér Kutil** ve 3D se scénkami a hláškami (jde vypnout v Nastavení → Vzhled).
+- **Mluvící oznámení** a automatická záloha v nastavený čas s oznámením, jestli proběhla.
+- Databáze je stejná jako ve verzi 9 – data zůstávají.
+
 ### Novinky verze 9
 
 - **Zapomenuté ukončení práce:** směna delší než nastavený limit (výchozí 12 h) vyvolá upozornění „Ukončit práci / Stále pracuji“. Nic se neukončuje samo; při ukončení se nabídne zaznamenaný čas návratu.
