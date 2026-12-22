@@ -21,8 +21,8 @@ import kotlin.math.sqrt
 class WaterFx @RequiresApi(Build.VERSION_CODES.TIRAMISU) constructor(waterSrc: String, rivuletSrc: String) {
     // Dvě menší varianty místo jedné velké: co se nemění, je konstanta, takže se nepotřebné větve vůbec
     // nepřipravují. Příprava výpočtu při prvním zobrazení je tak kratší a druhá varianta vznikne, až když je potřeba.
-    private val drip by lazy(LazyThreadSafetyMode.NONE) { RuntimeShader(fix(waterSrc, FIXED + mapOf("flow" to 0f))) }
-    private val pour by lazy(LazyThreadSafetyMode.NONE) { RuntimeShader(fix(waterSrc, FIXED + mapOf("form" to 0f, "dropY" to -100f, "warm" to 0f))) }
+    private val dripShader by lazy(LazyThreadSafetyMode.NONE) { RuntimeShader(fix(waterSrc, FIXED + mapOf("flow" to 0f))) }
+    private val pourShader by lazy(LazyThreadSafetyMode.NONE) { RuntimeShader(fix(waterSrc, FIXED + mapOf("form" to 0f, "dropY" to -100f, "warm" to 0f))) }
     private val rivulet = RuntimeShader(rivuletSrc)
     private val paint = Paint()
     private var lastHit = -100f
@@ -33,7 +33,7 @@ class WaterFx @RequiresApi(Build.VERSION_CODES.TIRAMISU) constructor(waterSrc: S
     fun drawWater(d: DrawScope, t: Float, surfPx: Float, nxPx: Float, flow: Float, warm: Boolean, animate: Boolean, drip: DripSync?): Unit = with(d) {
         val surf = surfPx / density
         val pouring = flow > 0.12f
-        val water = if (pouring) pour else drip
+        val water = if (pouring) pourShader else dripShader
         water.setFloatUniform("res", size.width, size.height)
         water.setFloatUniform("den", density)
         water.setFloatUniform("org", 0f, 0f)
