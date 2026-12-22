@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Jen ladicí sestavení: ukázka obrazovek pro kontrolu v emulátoru. Ve vydané aplikaci není. -->
+        <activity android:name=".debug.PreviewActivity" android:exported="true" />
+    </application>
+</manifest>

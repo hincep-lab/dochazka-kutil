@@ -1,0 +1,64 @@
+name: Kontrola v emulátoru
+
+# Spustí ladicí sestavení v emulátoru Androidu 14 a natočí obrazovky (voda, dopad kapky, widget).
+# Jen ručně, nebo když zpráva commitu ve vývojové větvi obsahuje [emulator].
+on:
+  push:
+    branches: ["design/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[emulator]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Ladicí APK
+        run: ./gradlew assembleDebug
+      - name: Emulátor a záznam
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          SM="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$SM/sdkmanager" --install "emulator" "platform-tools" "system-images;android-34;default;x86_64" >/dev/null 2>&1 || true
+          echo no | "$SM/avdmanager" create avd -n t -k "system-images;android-34;default;x86_64" -d pixel_6 --force
+          "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 >/tmp/emu.log 2>&1 &
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          timeout 300 "$ADB" wait-for-device
+          for i in $(seq 1 100); do [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
+          "$ADB" shell wm size 1080x2340; "$ADB" shell wm density 450
+          sleep 10
+          "$ADB" install -r app/build/outputs/apk/debug/app-debug.apk
+          P=$("$ADB" shell pm list packages | tr -d '\r' | grep dochazka | head -1 | cut -d: -f2)
+          "$ADB" logcat -c
+          mkdir -p s
+          for m in home work over widget; do
+            "$ADB" shell am start -W -S -n "$P/cz.kutil.dochazka.debug.PreviewActivity" --es mode $m
+            sleep 9
+            "$ADB" shell screenrecord --time-limit 7 --bit-rate 16000000 /sdcard/r.mp4
+            "$ADB" pull /sdcard/r.mp4 s/$m.mp4
+            ffmpeg -loglevel error -i s/$m.mp4 -vsync 0 -vf "select='gt(scene,-1)'" -frames:v 400 -q:v 4 s/${m}_%03d.jpg
+            echo "SNIMKU $m: $(ls s/${m}_*.jpg | wc -l)"
+          done
+          "$ADB" logcat -d | grep -iE "AndroidRuntime|RuntimeShader|SkSL|dochazka.*(E|W) " | tail -40
+      - name: Výpis do záznamu
+        if: always()
+        run: |
+          cd s 2>/dev/null || exit 0
+          put() { echo "SHOT_BEGIN $2"; base64 -w 200 "$1"; echo "SHOT_END"; }
+          for m in home work over widget; do
+            L=$(ls ${m}_*.jpg | tail -1); [ -f "$L" ] && put "$L" "emu_$m"
+          done
+          for m in home work widget; do
+            ffmpeg -loglevel error -y -i $m.mp4 -c:v libx264 -crf 24 -an -pix_fmt yuv420p v_$m.mp4 && put v_$m.mp4 "vid_$m"
+          done
