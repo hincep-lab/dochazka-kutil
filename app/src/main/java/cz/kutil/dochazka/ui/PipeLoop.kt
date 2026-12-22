@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -78,13 +79,18 @@ fun PipeLoop(clock: State<Float>, water: WaterState, working: Boolean, animate: 
         if (first || !animate) wheel.snapTo(to) else wheel.animateTo(to, tween(1100, easing = FastOutSlowInEasing))
         first = false
     }
-    Canvas(modifier.fillMaxSize()) {
+    // sklo s vodou se překresluje pořád, kov jen při posunu stránky nebo otočení ventilu
+    Canvas(modifier.fillMaxSize()) { loop(art, water, scroll(), if (animate) clock.value else 0f, null) }
+    Canvas(modifier.fillMaxSize().graphicsLayer()) { loop(art, water, scroll(), if (water.valveSpin > 0f && animate) clock.value else 0f, wheel.value) }
+}
+
+/** [wheel] = null kreslí jen sklo s vodou, jinak jen kov s kolečkem ventilu v daném natočení. */
+private fun DrawScope.loop(art: LoopArt, water: WaterState, scroll: Int, t: Float, wheel: Float?) {
         val u = density
-        val t = if (animate) clock.value else 0f
         val lx = SideX.toPx()
         val rx = size.width - lx
         val by = size.height - BottomY.toPx()
-        val ty = TopY.toPx() - scroll()
+        val ty = TopY.toPx() - scroll
         val sx = size.width - LoopPadding.toPx() - FaucetNozzleFromEnd.toPx()
         val cx = size.width / 2
         val topSeen = ty > -120 * u
@@ -102,6 +108,7 @@ fun PipeLoop(clock: State<Float>, water: WaterState, working: Boolean, animate: 
         val front = water.fill * whole
         val speed = water.flow
 
+        if (wheel == null) {
         // --- voda a sklo (pod kovem, konce schová šroubení) ---
         for (left in listOf(true, false)) {
             val x = if (left) lx else rx
@@ -110,6 +117,8 @@ fun PipeLoop(clock: State<Float>, water: WaterState, working: Boolean, animate: 
             glass(Offset(x, g1), Offset(x, g0), (cx - lx) + (by - g1), front, speed, t, u, if (left) 1.1f else 2.7f)
         }
         if (topSeen) glass(Offset(tl0, ty), Offset(tl1, ty), (cx - lx) + side + (tl0 - lx), front, speed, t, u, 4.2f)
+            return
+        }
 
         // --- kov ---
         fun h(x0: Float, x1: Float, y: Float) { if (x1 > x0) img(art.h, x0, y - 15 * u, x1 - x0, 30 * u) }
@@ -126,14 +135,13 @@ fun PipeLoop(clock: State<Float>, water: WaterState, working: Boolean, animate: 
         corner(art.bl, lx, by, false, true, u); corner(art.br, rx, by, true, true, u)
         img(art.inlet, cx - 30 * u, by - 26 * u, 60 * u, 46 * u)
         val jig = if (water.valveSpin > 0f) 0.6f * u * sin(t * 60f) * (1f - water.valveSpin) else 0f
-        rotate(wheel.value, Offset(cx, by)) { img(art.wheel, cx - 18 * u + jig, by - 18 * u, 36 * u, 36 * u) }
+        rotate(wheel, Offset(cx, by)) { img(art.wheel, cx - 18 * u + jig, by - 18 * u, 36 * u, 36 * u) }
         if (topSeen) {
             h(sx + 30 * u, rx - 29 * u, ty)
             jh(tl0, ty); jh(tl1, ty)
             corner(art.tl, lx, ty, false, false, u); corner(art.tr, rx, ty, true, false, u)
             img(art.shower, sx - 45 * u, ty - 10 * u, 90 * u, 104 * u, crop = 14f)
         }
-    }
 }
 
 private fun DrawScope.corner(i: ImageBitmap, x: Float, y: Float, right: Boolean, bottom: Boolean, u: Float) =

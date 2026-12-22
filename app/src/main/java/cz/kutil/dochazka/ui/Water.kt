@@ -112,9 +112,12 @@ fun rememberWaterClock(enabled: Boolean, fps: Int = 60): State<Float> {
             val minGap = 1_000_000_000L / fps - 2_000_000L
             var last = -1L
             var acc = t.floatValue
+            var rest = 0L // pauza vložená před tímto snímkem (ms)
+            var slow = 0f // vyhlazená doba snímku bez pauz (ms)
             while (true) {
                 var gap = 16_000_000L
                 withFrameNanos { ns ->
+                    if (last > 0) slow += (((ns - last) / 1e6f - rest).coerceIn(0f, 1000f) - slow) * 0.2f
                     if (last < 0) {
                         last = ns
                     } else if (ns - last >= minGap) {
@@ -128,6 +131,9 @@ fun rememberWaterClock(enabled: Boolean, fps: Int = 60): State<Float> {
                 }
                 // pojistka: kdyby snímky chodily nepřirozeně rychle (testy, emulátor)
                 if (gap < 4_000_000L) delay(8)
+                // pojistka: když telefon nestíhá, animace zpomalí a nechá aspoň polovinu času tlačítkům a posouvání
+                rest = if (slow > 60f) slow.toLong().coerceAtMost(600L) else 0L
+                if (rest > 0) delay(rest)
             }
         }
     }
