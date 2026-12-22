@@ -282,43 +282,31 @@ internal fun DrawScope.drawSpray(o: Offset, s: Float, t: Float, floorY: Float, u
     for ((k, a) in jets) {
         val vx = (95f + 55f * s) * u * k
         val vy = (-15f + 10f * k) * u
-        val path = Path()
-        var started = false
+        val pts = ArrayList<Offset>()
         var tt = 0f
-        var last = o
         while (tt < 0.7f) {
-            val x = o.x + vx * tt
             val y = o.y + vy * tt + 0.5f * g * tt * tt
             if (y > floorY) break
-            if (!started) { path.moveTo(x, y); started = true } else path.lineTo(x, y)
-            last = Offset(x, y)
-            tt += 0.02f
+            pts.add(Offset(o.x + vx * tt, y))
+            tt += 0.012f
         }
-        drawPath(path, Color(0x6690D4FF).copy(alpha = 0.45f * a), style = Stroke((3f + 3f * s) * u * a, cap = StrokeCap.Round))
-        drawPath(path, Color.White.copy(alpha = 0.55f * a), style = Stroke(1.2f * u, cap = StrokeCap.Round))
-        // kapky letící po proudu
-        for (j in 0 until 5) {
-            val q = ((t * 2.2f + j / 5f + k) % 1f) * 0.7f
-            val x = o.x + vx * q + (j % 2 - 0.5f) * 3 * u
+        waterRibbon(pts, (2.6f + 2.2f * s) * u * a, (3.4f + 3.2f * s) * u * a, t, u, (0.55f + 0.45f * s) * (0.6f + 0.4f * a), seed = k * 7f)
+        // kapky letící vedle proudu
+        for (j in 0 until 4) {
+            val q = ((t * 2.2f + j / 4f - k) % 1f) * 0.6f
             val y = o.y + vy * q + 0.5f * g * q * q
-            if (y < floorY) drawDrop(Offset(x, y), (1.6f + s) * u, 1f)
+            if (y < floorY) bead(Offset(o.x + vx * q + (j - 1.5f) * 9 * u * q, y), (0.8f + 0.5f * s) * u, 0.9f)
         }
-        // cákání na podlaze
-        if (last.y > floorY - 4 * u) {
-            for (j in 0 until 3) {
-                val q = ((t * 3f + j / 3f) % 1f)
-                drawCircle(Color(0xAA9ED8FF), 1.3f * u, Offset(last.x + (j - 1) * 6 * u * q, floorY - 10 * u * q * (1 - q) * 2))
-            }
-        }
+        val last = pts.lastOrNull() ?: continue
+        if (last.y > floorY - 12 * u) waterSplash(Offset(last.x, floorY - u), 0.75f * s * a, t, u, count = 6, seed = k * 3f)
     }
     // pár kapek odletujících na druhou stranu
     for (j in 0 until (3 * s).toInt() + 1) {
         val q = ((t * 1.7f + j * 0.29f) % 1f) * 0.5f
-        val x = o.x + 60f * u * q
         val y = o.y - 25f * u * q + 0.5f * g * q * q
-        if (y < floorY) drawCircle(Color(0xCC8FD3FF), 1.5f * u, Offset(x, y))
+        if (y < floorY) bead(Offset(o.x + 60f * u * q, y), 1.2f * u, 0.9f)
     }
-    drawCircle(Brush.radialGradient(listOf(Color(0x5596D6FF), Color.Transparent), center = o, radius = 18 * u * s), 18 * u * s, o)
+    waterSplash(o, 0.55f * s, t, u, count = 4)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -353,16 +341,19 @@ internal fun DrawScope.drawToiletScene(e: Float, t: Float, floorY: Float, pipeY:
         val height = (rimY - pipeY - 10 * u) * sin(min(1f, k * 2.2f) * PI.toFloat() / 2) * (1 - max0(k - 0.6f) * 2.5f)
         if (height > 0) {
             val top = rimY - height
-            drawRoundRect(
-                Brush.verticalGradient(listOf(Color(0xEEBFE6FF), Color(0xAA4FA8E8)), startY = top, endY = rimY),
-                Offset(bowlC.x - 7 * u, top), Size(14 * u, height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(7 * u),
-            )
-            drawLine(Color.White.copy(alpha = 0.8f), Offset(bowlC.x - 3 * u, top + 4 * u), Offset(bowlC.x - 3 * u, rimY), strokeWidth = 1.5f * u)
-            for (i in 0 until 10) {
-                val q = ((t * 1.3f + i * 0.1f) % 1f)
-                val dx = (i - 4.5f) * 5 * u * q
-                drawDrop(Offset(bowlC.x + dx, top + 30 * u * q * q), 2f * u, 1f)
+            // sloup vody a nahoře hřib, ze kterého padá zpátky
+            val sway = 1.5f * u * sin(t * 9f)
+            val soft = min(1f, height / (12 * u))
+            for (side in listOf(-1f, 1f)) for (j in 0..1) {
+                val reach = (11f + 9f * j) * u * side
+                val fall = List(15) { i -> val q = i / 14f; Offset(bowlC.x + sway + reach * q, top + 3 * u - 7f * u * q * (1f - q) * 4f + (height * (0.45f + 0.25f * j)) * q * q) }
+                waterRibbon(fall, 4.5f * u, 1.6f * u, t, u, 0.85f * soft, seed = side + j * 2f)
             }
+            val col = List(24) { i -> val q = i / 23f; Offset(bowlC.x + sway * q * q, rimY - height * q) }
+            waterRibbon(col, 11 * u, 13 * u, t, u, soft)
+            waterRibbon(col.map { Offset(it.x - 3.5f * u, it.y) }, 4 * u, 5 * u, t * 1.1f, u, 0.8f * soft, seed = 2f)
+            waterSplash(Offset(bowlC.x + sway, top + 2 * u), 1f * soft, t, u, count = 14)
+            waterSplash(Offset(bowlC.x, rimY), 0.8f * soft, t, u, count = 8, seed = 1f)
         }
     }
     if (e in 0f..T2.END) drawPlumber(smoother.smooth(poseToilet(e, t, tx, w, u), t, e), floorY, u)

@@ -1,7 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- vygenerováno: tools/render3d/widget_frames.py -->
 <animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="false">
-    <item android:duration="1920" android:drawable="@drawable/wv_none" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_30" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_31" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_32" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_33" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_34" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_35" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_36" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_37" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_38" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_39" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_40" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_41" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_42" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_43" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_44" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_45" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_46" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_47" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_48" />
+    <item android:duration="400" android:drawable="@drawable/wv_none" />
     <item android:duration="40" android:drawable="@drawable/wv_hit_fall0" />
     <item android:duration="40" android:drawable="@drawable/wv_hit_fall1" />
     <item android:duration="40" android:drawable="@drawable/wv_hit_fall2" />
@@ -31,13 +50,8 @@
     <item android:duration="40" android:drawable="@drawable/wv_hit_23" />
     <item android:duration="40" android:drawable="@drawable/wv_hit_24" />
     <item android:duration="40" android:drawable="@drawable/wv_hit_25" />
-    <item android:duration="40" android:drawable="@drawable/wv_hit_26" />
-    <item android:duration="40" android:drawable="@drawable/wv_hit_27" />
-    <item android:duration="40" android:drawable="@drawable/wv_hit_28" />
-    <item android:duration="40" android:drawable="@drawable/wv_hit_29" />
-    <item android:duration="40" android:drawable="@drawable/wv_hit_30" />
-    <item android:duration="40" android:drawable="@drawable/wv_hit_31" />
-    <item android:duration="40" android:drawable="@drawable/wv_hit_32" />
-    <item android:duration="40" android:drawable="@drawable/wv_hit_33" />
-    <item android:duration="0" android:drawable="@drawable/wv_none" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_26" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_27" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_28" />
+    <item android:duration="80" android:drawable="@drawable/wv_hit_29" />
 </animation-list>

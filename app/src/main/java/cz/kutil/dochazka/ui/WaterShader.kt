@@ -22,6 +22,8 @@ class WaterFx @RequiresApi(Build.VERSION_CODES.TIRAMISU) constructor(waterSrc: S
     private val water = RuntimeShader(waterSrc)
     private val rivulet = RuntimeShader(rivuletSrc)
     private val paint = Paint()
+    private var lastHit = -100f
+    private var flowEnd = -100f
 
     /** [surfPx] = výška hladiny u předního skla, [nxPx] = osa kohoutku. */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -32,7 +34,7 @@ class WaterFx @RequiresApi(Build.VERSION_CODES.TIRAMISU) constructor(waterSrc: S
         water.setFloatUniform("org", 0f, 0f)
         water.setFloatUniform("t", t)
         water.setFloatUniform("surf", surf)
-        water.setFloatUniform("flow", if (flow > 0.12f) flow else 0f)
+        water.setFloatUniform("flow", if (animate) flow else if (flow > 0.12f) flow else 0f)
         water.setFloatUniform("nx", nxPx / density)
         water.setFloatUniform("warm", if (warm) 1f else 0f)
         water.setFloatUniform("part", 0f)
@@ -40,15 +42,21 @@ class WaterFx @RequiresApi(Build.VERSION_CODES.TIRAMISU) constructor(waterSrc: S
         var since = -1f
         var dropY = -100f
         var form = 0f
-        if (animate && flow <= 0.12f) {
-            val p = t % DRIP_PERIOD_S
-            val hit = FORM + sqrt(2f * (surf - IMPACT_UP - DROP_TOP).coerceAtLeast(0f) / GRAVITY)
-            drip?.impactPhase = hit
-            when {
-                p < FORM -> form = Math.pow((p / FORM).toDouble(), 0.8).toFloat().coerceAtLeast(0.001f)
-                p < hit -> dropY = DROP_TOP + 0.5f * GRAVITY * (p - FORM) * (p - FORM)
-                else -> since = p - hit
-            }
+        if (animate) {
+            if (t < flowEnd) { flowEnd = -100f; lastHit = -100f } // hodiny začaly znovu
+            if (flow <= 0.12f) {
+                val p = t % DRIP_PERIOD_S
+                val hit = FORM + sqrt(2f * (surf - IMPACT_UP - DROP_TOP).coerceAtLeast(0f) / GRAVITY)
+                drip?.impactPhase = hit
+                when {
+                    p < FORM -> form = Math.pow((p / FORM).toDouble(), 0.8).toFloat().coerceAtLeast(0.001f)
+                    p < hit -> dropY = DROP_TOP + 0.5f * GRAVITY * (p - FORM) * (p - FORM)
+                }
+                // kruhy běží dál i během růstu další kapky, dokud samy neodezní
+                val h = if (p >= hit) t - p + hit else t - p + hit - DRIP_PERIOD_S
+                if (h > flowEnd && h > 0f) lastHit = h
+            } else flowEnd = t
+            if (t - lastHit < DRIP_PERIOD_S) since = t - lastHit
         }
         water.setFloatUniform("since", since)
         water.setFloatUniform("dropY", dropY)

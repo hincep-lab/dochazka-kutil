@@ -37,14 +37,22 @@ for j in range(2):
     y = 9.5 + .5 * 900 * ((j + .5) * F / 1000) ** 2; n = f'wv_pend_off{j}'; save(n, pil(w.render(16, 20, 3, surf=900, nx=8, part=3, dropY=y))); it.append(['@drawable/' + n, F])
 it.append(['@drawable/wv_none', 3400 - sum(m for _, m in it)])
 alist('widget_drip', [tuple(x) for x in it])
-it = [('@drawable/wv_none', round((w.FORM + .20) * 1000 / F) * F)]
+HIT0 = round((w.FORM + .20) * 1000 / F) * F; it = []
 ys = SURF - 36 * .5 * .36
 for j in range(3): n = f'wv_hit_fall{j}'; save(n, pil(w.render(PW, PH, 2.5, surf=SURF, nx=PW / 2, part=3, dropY=ys - 5 - 17 * (2 - j)))); it.append(('@drawable/' + n, F))
-steps = [i * .04 for i in range(0, 34)]
-for i, s in enumerate(steps):
-    env = min(1, (s + .03) / .06) * (1 - max(0, (s - .95) / .40)) if s < 1.35 else 0
-    n = f'wv_hit_{i:02d}'; save(n, pil(w.render(PW, PH, 2.5, surf=SURF, nx=PW / 2, part=2, since=s + .012, t=1 + s, calm=.5), max(env, 0))); it.append(('@drawable/' + n, F))
+# kruhy doznívají samy; konec doznívání přetéká na začátek další smyčky (mezitím už roste nová kapka)
+steps = [(i * .04, F) for i in range(26)]; steps += [(1.04 + i * .08, 2 * F) for i in range(23)]
+for i, (s, ms) in enumerate(steps):
+    env = min(1, (s + .03) / .06) * (1 - max(0, min(1, (s - 1.3) / 1.55))) ** 1.3
+    n = f'wv_hit_{i:02d}'; save(n, pil(w.render(PW, PH, 2.0 if s > 1 else 2.5, surf=SURF, nx=PW / 2, part=2, since=s + .012, t=1 + s, calm=.5), max(env, 0))); it.append(('@drawable/' + n, ms))
 it.append(('@drawable/wv_none', 3400 - sum(m for _, m in it)))
+# otočení smyčky: začátek (pád kapky) přesně v čase HIT0
+order = []; cur = HIT0
+for x in it: order.append((cur % 3400, x)); cur += x[1]
+order.sort(key=lambda q: q[0]); it = [x for _, x in order]
+first = order[0][0]
+if first: k = it[-1]; it[-1] = (k[0], k[1] - first); it.insert(0, (k[0], first))
+assert sum(m for _, m in it) == 3400, sum(m for _, m in it)
 alist('widget_ripple', it)
 # 3) proud a jeho dopad
 it = []

@@ -55,23 +55,21 @@ private fun bez(a: Offset, c: Offset, b: Offset, q: Float): Offset {
 internal fun DrawScope.drawJet(from: Offset, to: Offset, k: Float, t: Float, u: Float, arc: Float = 12f) {
     if (k <= 0.02f) return
     val c = Offset((from.x + to.x) / 2, min(from.y, to.y) - arc * u * k)
-    val path = Path().apply {
-        moveTo(from.x, from.y)
-        cubicTo(from.x + (c.x - from.x) * 0.66f, from.y + (c.y - from.y) * 0.66f, to.x + (c.x - to.x) * 0.66f, to.y + (c.y - to.y) * 0.66f, to.x, to.y)
+    val c1 = Offset(from.x + (c.x - from.x) * 0.66f, from.y + (c.y - from.y) * 0.66f)
+    val c2 = Offset(to.x + (c.x - to.x) * 0.66f, to.y + (c.y - to.y) * 0.66f)
+    val pts = List(33) { i ->
+        val q = i / 32f; val m = 1f - q
+        val a = m * m * m; val b = 3 * m * m * q; val d = 3 * m * q * q; val e = q * q * q
+        Offset(a * from.x + b * c1.x + d * c2.x + e * to.x, a * from.y + b * c1.y + d * c2.y + e * to.y)
     }
-    drawPath(path, Color(0x5554B6FF), style = Stroke(8f * k * u, cap = StrokeCap.Round))
-    drawPath(path, Color(0xCCDDF2FF), style = Stroke(3.8f * k * u, cap = StrokeCap.Round))
-    drawPath(path, Color.White.copy(alpha = 0.85f), style = Stroke(1.1f * u, cap = StrokeCap.Round))
-    for (i in 0 until 7) {
-        val q = (t * 2.8f + i / 7f) % 1f
-        val p = bez(from, c, to, q)
-        drawCircle(Color.White.copy(alpha = 0.8f * k), 1.4f * u, Offset(p.x, p.y + 2.5f * u * sin(i * 1.7f + t * 9f)))
+    waterRibbon(pts, 5.6f * k * u, 7.4f * k * u, t, u, min(1f, k * 1.6f), seed = from.x * 0.01f)
+    // kapky, které se od proudu odtrhly
+    for (i in 0 until 6) {
+        val q = (t * 2.8f + i / 6f) % 1f
+        val p = pts[(q * 32).toInt()]
+        bead(Offset(p.x + (4.5f + 2f * q) * u * sin(i * 2.4f) * k, p.y + 5f * u * q * cos(i * 1.7f)), (0.7f + 0.8f * ((i * 0.37f) % 1f)) * u, 0.9f * min(1f, k * 1.5f))
     }
-    for (i in 0 until 8) {
-        val q = (t * 3.1f + i * 0.125f) % 1f
-        val a = i * 0.8f + 2.2f
-        drawCircle(Color(0xCCBFE6FF).copy(alpha = (1f - q) * k), 1.7f * u, Offset(to.x + cos(a) * 18 * u * q, to.y + sin(a) * 10 * u * q - 10 * u * q * (1 - q) * 3))
-    }
+    waterSplash(to, k, t, u, seed = from.y * 0.01f)
 }
 
 private fun DrawScope.drawPuddle(c: Offset, r: Float, u: Float) {
