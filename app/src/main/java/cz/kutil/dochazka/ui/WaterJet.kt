@@ -29,12 +29,13 @@ internal fun DrawScope.waterRibbon(pts: List<Offset>, w0: Float, w1: Float, t: F
         val a = pts[max(0, i - 1)]; val b = pts[min(n - 1, i + 1)]
         val l = hypot(b.x - a.x, b.y - a.y).coerceAtLeast(0.001f)
         nx[i] = -(b.y - a.y) / l; ny[i] = (b.x - a.x) / l
-        if (nx[i] > 0f) { nx[i] = -nx[i]; ny[i] = -ny[i] } // strana, na kterou svítí okno (vlevo)
         if (i > 0) len[i] = len[i - 1] + hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) / u
         val q = i / (n - 1f)
         val s = len[i]
         half[i] = (w0 + (w1 - w0) * q) / 2f * (1f + (0.05f + 0.20f * q) * sin(s * 0.30f - t * 38f + seed) + (0.03f + 0.12f * q) * sin(s * 0.71f - t * 61f + seed * 2.3f))
     }
+    // odlesk na levé (u vodorovného proudu horní) straně; stejná strana po celé délce, jinak by se pramen zaškrtil
+    if (nx.sum() + 0.5f * ny.sum() > 0f) for (i in 0 until n) { nx[i] = -nx[i]; ny[i] = -ny[i] }
     // pás mezi příčnými polohami a..b (−1..1); [mod] ho po délce zužuje
     fun strip(a: Float, b: Float, mod: (Int) -> Float = { 1f }) = Path().apply {
         for (i in 0 until n) {
