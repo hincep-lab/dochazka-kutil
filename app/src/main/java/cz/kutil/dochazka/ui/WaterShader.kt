@@ -38,6 +38,7 @@ class WaterFx @RequiresApi(Build.VERSION_CODES.TIRAMISU) constructor(waterSrc: S
         water.setFloatUniform("nx", nxPx / density)
         water.setFloatUniform("warm", if (warm) 1f else 0f)
         water.setFloatUniform("part", 0f)
+        water.setFloatUniform("rose", 1f)
         water.setFloatUniform("calm", 0f)
         var since = -1f
         var dropY = -100f

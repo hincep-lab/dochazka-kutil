@@ -2,11 +2,11 @@
 import skia, os, struct, numpy as np
 SRC = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../app/src/main/res/raw/water.agsl')).read()
 EFF = skia.RuntimeEffect.MakeForShader(SRC)
-ORDER = ['res', 'den', 'org', 't', 'surf', 'flow', 'nx', 'since', 'dropY', 'form', 'warm', 'part', 'calm']
+ORDER = ['res', 'den', 'org', 't', 'surf', 'flow', 'nx', 'since', 'dropY', 'form', 'warm', 'part', 'rose', 'calm']
 def render(w, h, den, **u):
     """w, h v dp -> skia.Image (premul RGBA)"""
     pw, ph = round(w * den), round(h * den)
-    v = dict(org=(0, 0), t=0, surf=60, flow=0, nx=w - 103, since=-1, dropY=-100, form=0, warm=0, part=0, calm=0); v.update(u); v['res'] = (pw, ph); v['den'] = den
+    v = dict(org=(0, 0), t=0, surf=60, flow=0, nx=w - 103, since=-1, dropY=-100, form=0, warm=0, part=0, rose=0, calm=0); v.update(u); v['res'] = (pw, ph); v['den'] = den
     f = []
     for k in ORDER: f += list(v[k]) if isinstance(v[k], tuple) else [v[k]]
     buf = struct.pack('%df' % len(f), *f)

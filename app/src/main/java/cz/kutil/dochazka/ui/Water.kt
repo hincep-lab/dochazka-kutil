@@ -135,11 +135,12 @@ fun rememberWaterClock(enabled: Boolean, fps: Int = 60): State<Float> {
 }
 
 /** Stav vody: 0 = ventil zavřený, klid; 1 = voda proudí. Plynulý náběh i doběh. */
-class WaterState(val flow: Float, val valveSpin: Float)
+/** [fill] = kam až voda vystoupala v potrubním okruhu (0 = prázdný, 1 = u sprchy). */
+class WaterState(val flow: Float, val valveSpin: Float, val fill: Float = if (flow > 0f) 1f else 0f)
 
 @Composable
 fun rememberWaterState(working: Boolean, animate: Boolean): WaterState {
-    // 1. otočí se ventil, 2. teprve potom se rozběhne / zastaví voda
+    // 1. otočí se ventil, 2. voda vystoupá trubkami po stranách, 3. spustí se sprcha; při zavírání obráceně
     val spin = remember { Animatable(0f) }
     LaunchedEffect(working) {
         if (!animate) return@LaunchedEffect
@@ -148,10 +149,15 @@ fun rememberWaterState(working: Boolean, animate: Boolean): WaterState {
     }
     val flow by animateFloatAsState(
         if (working) 1f else 0f,
-        if (animate) tween(if (working) 1800 else 2600, delayMillis = if (working) 700 else 300) else tween(0),
+        if (animate) tween(if (working) 1800 else 2200, delayMillis = if (working) 2300 else 300) else tween(0),
         label = "flow",
     )
-    return WaterState(flow, if (spin.isRunning) spin.value else 0f)
+    val fill by animateFloatAsState(
+        if (working) 1f else 0f,
+        if (animate) tween(if (working) 2100 else 2600, delayMillis = if (working) 450 else 1500, easing = androidx.compose.animation.core.LinearOutSlowInEasing) else tween(0),
+        label = "fill",
+    )
+    return WaterState(flow, if (spin.isRunning) spin.value else 0f, fill)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -163,14 +169,8 @@ enum class GlassTone { WORKING, PENDING, IDLE }
 /** Volné místo pod textem panelu, ve kterém se drží vodní hladina. */
 val WaterZone: Dp = 46.dp
 
-/** Kde je ústí kohoutku vůči pravému okraji panelu. */
-val FaucetNozzleFromEnd: Dp = 103.dp
-
-// Kohoutek z balíku grafiky (graphics/valves/vodovodni-kohoutek.png, 740×430), zrcadlově:
-// přívod vpravo u okraje obrazovky, ústí podle PRIPOJOVACI_BODY.json v (1 − 0,852; 0,8323).
-private val FaucetW: Dp = 150.dp
-private val FaucetH: Dp = 87.2.dp
-private const val NOZZLE_FY = 0.8323f
+/** Kde je střed sprchy vůči pravému okraji panelu. */
+val FaucetNozzleFromEnd: Dp = 62.dp
 
 /** Kdy kapka dopadla na hladinu (fáze v periodě kapání) – zapisuje kreslení, čte zvuk. */
 class DripSync { @Volatile var impactPhase: Float = -1f }
@@ -231,9 +231,7 @@ fun WaterPanel(
                 Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 22.dp), content = content)
             }
         }
-        // ústí kohoutku sedí 4 dp pod horní hranou panelu
-        // přívod kohoutku (8,75 % šířky obrázku) přesně na pravém okraji obrazovky – kohoutek „vychází ze zdi“
-        Faucet(water, Modifier.align(Alignment.TopEnd).offset(x = 12.dp + FaucetW * 0.0875f, y = -(FaucetH * NOZZLE_FY) + 4.dp))
+        // sprcha nad panelem patří k potrubnímu okruhu (PipeLoop.kt)
     }
 }
 
@@ -464,86 +462,6 @@ fun DrawScope.drawDrop(c: Offset, r: Float, stretch: Float) {
     drawPath(path, Brush.radialGradient(listOf(Color(0x99E6F6FF), Color(0x6650B4FF), Color(0xAA1E6FD0)), center = Offset(c.x - r * 0.3f, c.y - r * 0.2f), radius = r * 1.6f))
     drawPath(path, Color.White.copy(alpha = 0.22f), style = Stroke(width = 0.5f * density))
     drawCircle(Color.White.copy(alpha = 0.9f), r * 0.28f, Offset(c.x - r * 0.38f, c.y - r * 0.15f))
-}
-
-// ---------------------------------------------------------------------------------------------
-// Chromovaný kohoutek s ventilem (skládá se z předrenderovaných kovových dílů)
-// ---------------------------------------------------------------------------------------------
-
-@Composable
-fun Faucet(water: WaterState, modifier: Modifier = Modifier) {
-    // při otevírání / zavírání se kohoutek krátce zachvěje (kohoutek je jeden obrázek)
-    val shake = if (water.valveSpin > 0f) 2f * sin(water.valveSpin * 40f) else 0f
-    Image(
-        painterResource(R.drawable.g_kohoutek), contentDescription = null,
-        modifier = modifier.size(FaucetW, FaucetH).graphicsLayer { scaleX = -1f; rotationZ = shake },
-    )
-}
-
-// ---------------------------------------------------------------------------------------------
-// Boční potrubí s průhledným úsekem, kterým proudí voda
-// ---------------------------------------------------------------------------------------------
-
-@Composable
-fun SidePipes(clock: State<Float>, water: WaterState, animate: Boolean, modifier: Modifier = Modifier) {
-    val long = ImageBitmap.imageResource(R.drawable.g_trubka_dlouha)
-    val glass = ImageBitmap.imageResource(R.drawable.g_trubka_pruhledna)
-    val joint = ImageBitmap.imageResource(R.drawable.g_spojka)
-    val cast = ImageBitmap.imageResource(R.drawable.g_litina)
-    Canvas(modifier.fillMaxSize()) {
-        val d = 26.dp.toPx() // vizuální průměr trubek
-        val t = if (animate) clock.value else 0f
-        /** Vodorovný obrázek trubky otočený svisle; [top]..[top+len] na ose x = [cx]. */
-        fun vertical(img: ImageBitmap, cx: Float, top: Float, len: Float, thick: Float = d) {
-            if (len <= 0f) return
-            rotate(90f, Offset(cx, top + len / 2)) {
-                drawImage(
-                    img, srcOffset = androidx.compose.ui.unit.IntOffset.Zero, srcSize = androidx.compose.ui.unit.IntSize(img.width, img.height),
-                    dstOffset = androidx.compose.ui.unit.IntOffset((cx - len / 2).toInt(), (top + len / 2 - thick / 2).toInt()),
-                    dstSize = androidx.compose.ui.unit.IntSize(len.toInt(), thick.toInt()),
-                    filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
-                )
-            }
-        }
-        // levá svislá trubka u okraje, uprostřed průhledný úsek s vodou
-        val lx = d * 0.12f
-        val glassTop = size.height * 0.30f
-        val glassLen = size.height * 0.20f
-        val endY = size.height * 0.68f
-        vertical(long, lx, -d * 0.4f, glassTop + d * 0.5f)
-        vertical(glass, lx, glassTop, glassLen, d * 1.05f)
-        drawGlassTube(Rect(lx - d * 0.22f, glassTop + d * 0.35f, lx + d * 0.22f, glassTop + glassLen - d * 0.35f), t, water.flow)
-        vertical(long, lx, glassTop + glassLen - d * 0.1f, endY - glassTop - glassLen)
-        for (y in listOf(glassTop, glassTop + glassLen)) vertical(joint, lx, y - d * 0.55f, d * 1.1f, d * 1.15f)
-        // pravá litinová trubka dole (svod ke vpusti)
-        val rx = size.width - d * 0.15f
-        val ry = size.height * 0.72f
-        vertical(cast, rx, ry, size.height - ry + d)
-        vertical(joint, rx, ry - d * 0.2f, d * 1.1f, d * 1.15f)
-    }
-}
-
-private fun DrawScope.drawGlassTube(r: Rect, t: Float, flow: Float) {
-    // voda uvnitř: proudí dolů, při práci jemně podsvícená
-    val water = Rect(r.left + r.width * 0.18f, r.top, r.right - r.width * 0.18f, r.bottom)
-    clipRect(water.left, water.top, water.right, water.bottom) {
-        drawRect(Color(0xFF1E78D8).copy(alpha = 0.10f + 0.25f * flow), water.topLeft, water.size)
-        val band = 26.dp.toPx()
-        val off = (t * 30.dp.toPx() * flow) % band
-        var y = water.top - band + off
-        while (y < water.bottom) {
-            drawRect(Color.White.copy(alpha = 0.10f * flow), Offset(water.left, y), Size(water.width, band * 0.35f))
-            y += band
-        }
-        if (flow > 0.3f) {
-            for (i in 0 until 2) {
-                val q = ((t * 0.35f + i * 0.5f) % 1f)
-                drawCircle(Color.White.copy(alpha = 0.7f * flow), 1.8f * density, Offset(water.center.x + (i - 0.5f) * 3f * density, water.top + q * water.height), style = Stroke(1f * density))
-            }
-        }
-    }
-    // modré podsvícení aktivního úseku
-    if (flow > 0f) drawRect(Color(0xFF4FB4FF).copy(alpha = 0.18f * flow), Offset(r.left - 4.dp.toPx(), r.top), Size(r.width + 8.dp.toPx(), r.height))
 }
 
 // ---------------------------------------------------------------------------------------------

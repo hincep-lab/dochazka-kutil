@@ -59,6 +59,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.sp
 import cz.kutil.dochazka.core.Anomalies
 import cz.kutil.dochazka.core.Anomaly
@@ -182,13 +183,13 @@ fun HomeScreen(
             }
         },
     ) {
-    SidePipes(clock, water, animate)
+    Box(Modifier.fillMaxSize().padding(bottom = LoopBottom).clipToBounds()) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 4.dp),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = LoopPadding).padding(bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // --- záhlaví s logem (vpravo je místo pro kohoutek) ---------------------------------------
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp, start = 8.dp).height(64.dp)) {
+        // --- záhlaví s logem (vpravo je místo pro sprchu) -----------------------------------------
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = LoopPanelTop - 74.dp, start = 2.dp).height(64.dp)) {
             androidx.compose.foundation.Image(painterResource(R.drawable.logo_kapka), null, Modifier.size(44.dp, 54.dp))
             Spacer(Modifier.size(8.dp))
             Column(Modifier.weight(1f)) {
@@ -201,7 +202,7 @@ fun HomeScreen(
                 )
                 Text(state.settings.organization, fontSize = 12.sp, color = Ind.onBgDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Spacer(Modifier.size(150.dp)) // kohoutek
+            Spacer(Modifier.size(96.dp)) // sprcha
         }
 
         // --- hlavní panel s vodou ------------------------------------------------------------
@@ -428,6 +429,9 @@ fun HomeScreen(
             onVoice = { sounds?.voice(it) },
         )
     }
+    }
+    // potrubní okruh kolem obrazovky: přívod dole, prosklené boky, nahoře sprcha do nádoby
+    PipeLoop(clock, water, working = open != null, animate = animate, scroll = { scroll.value })
     }
 
     if (healthDialog) {
