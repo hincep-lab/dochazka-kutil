@@ -51,7 +51,7 @@ val LoopPadding: Dp = 19.dp
 /** Kolik místa dole patří potrubí. */
 val LoopBottom: Dp = 31.dp
 /** Horní hrana panelu s vodou od začátku stránky (sprcha k ní přesně dosahuje). */
-val LoopPanelTop: Dp = 100.dp
+val LoopPanelTop: Dp = 93.dp
 
 private const val PX = 8f // px obrázku na dp
 
@@ -94,7 +94,7 @@ fun PipeLoop(clock: State<Float>, water: WaterState, working: Boolean, animate: 
         val hb = 44 * u // odkud smí být sklo za rohem
         val bIn = cx - 46 * u
         val tl0 = lx + 38 * u
-        val tl1 = sx - 26 * u
+        val tl1 = sx - 40 * u
 
         // cesta vody od ventilu: spodek, bok, vršek
         val side = max(by - max(ty, -40 * u), 1f)
@@ -119,6 +119,8 @@ fun PipeLoop(clock: State<Float>, water: WaterState, working: Boolean, animate: 
         val vTop = if (topSeen) ty + 29 * u else 0f
         for (x in listOf(lx, rx)) { v(x, vTop, g0 - 9 * u); v(x, g1 + 9 * u, by - 29 * u) }
         h(lx + 29 * u, lx + hb - 9 * u, by); h(rx - hb + 9 * u, rx - 29 * u, by)
+        h(bIn + 9 * u, cx - 29 * u, by); h(cx + 29 * u, size.width - bIn - 9 * u, by)
+        if (topSeen) h(tl1 + 9 * u, sx - 30 * u, ty)
         for (x in listOf(lx, rx)) { jv(x, g0); jv(x, g1) }
         jh(lx + hb, by); jh(rx - hb, by); jh(bIn, by); jh(size.width - bIn, by)
         corner(art.bl, lx, by, false, true, u); corner(art.br, rx, by, true, true, u)
@@ -126,7 +128,7 @@ fun PipeLoop(clock: State<Float>, water: WaterState, working: Boolean, animate: 
         val jig = if (water.valveSpin > 0f) 0.6f * u * sin(t * 60f) * (1f - water.valveSpin) else 0f
         rotate(wheel.value, Offset(cx, by)) { img(art.wheel, cx - 18 * u + jig, by - 18 * u, 36 * u, 36 * u) }
         if (topSeen) {
-            h(sx + 44 * u, rx - 29 * u, ty)
+            h(sx + 30 * u, rx - 29 * u, ty)
             jh(tl0, ty); jh(tl1, ty)
             corner(art.tl, lx, ty, false, false, u); corner(art.tr, rx, ty, true, false, u)
             img(art.shower, sx - 45 * u, ty - 10 * u, 90 * u, 104 * u, crop = 14f)
@@ -171,20 +173,25 @@ private fun DrawScope.glass(a: Offset, b: Offset, from: Float, front: Float, spe
     val wet = (front - from).coerceIn(0f, len)
     if (wet > 0.5f) {
         val w = r * 0.90f
-        rect(0f, wet, -w, w, across(0f to Color(0xFF0B3A63), 0.22f to Color(0xFF2F8FD0), 0.55f to Color(0xFF1B66A3), 0.86f to Color(0xFF2B86C6), 1f to Color(0xFF0A3258)))
+        rect(0f, wet, -w, w, across(0f to Color(0xFF072A4C), 0.20f to Color(0xFF2B82BE), 0.38f to Color(0xFF14507F), 0.62f to Color(0xFF0E3F69), 0.86f to Color(0xFF3B9BD8), 1f to Color(0xFF082C50)))
         // prameny a bublinky unášené proudem
         val run = t * 74 * u
-        for (i in 0 until (len / (26 * u)).toInt() + 1) {
-            val l = (15f + 9f * sin(i * 2.7f + seed)) * u
-            val s = (run * (1f + 0.12f * (i % 3)) * max(speed, if (wet < len) 1f else 0f) + i * 27 * u + seed * 31 * u) % (len + l) - l
+        val move = max(speed, if (wet < len) 1f else 0f)
+        for (i in 0 until (len / (20 * u)).toInt() + 2) {
+            val l = (34f + 20f * sin(i * 2.7f + seed)) * u
+            val span = len + 2 * l
+            val s = (run * (1f + 0.17f * (i % 3)) * move + i * 41 * u + seed * 31 * u) % span - l
             val s0 = max(s, 0f); val s1 = min(s + l, wet)
-            if (s1 > s0) {
-                val v = w * (0.55f * sin(i * 1.9f + seed))
-                rect(s0, s1, v - 0.55f * u, v + 0.55f * u, solid(Color(0xFFBFE8FF).copy(alpha = 0.34f + 0.12f * sin(i * 3.1f))))
+            if (s1 > s0 + u) {
+                // pramen světla, který se na obou koncích vytrácí
+                val v = w * 0.72f * sin(i * 2.4f + seed); val hw = (0.45f + 0.35f * ((i * 0.37f) % 1f)) * u
+                val c = Color(0xFFCDEEFF); val a1 = 0.30f + 0.25f * ((i * 0.61f) % 1f)
+                val p = at(s, 0f); val q = at(s + l, 0f)
+                rect(s0, s1, v - hw, v + hw, Brush.linearGradient(0f to c.copy(alpha = 0f), 0.65f to c.copy(alpha = a1), 1f to c.copy(alpha = 0f), start = p, end = q))
             }
         }
         for (i in 0 until (len / (42 * u)).toInt() + 1) {
-            val s = (run * 0.82f * max(speed, if (wet < len) 1f else 0f) + i * 45 * u + seed * 17 * u) % len
+            val s = (run * 0.82f * move + i * 45 * u + seed * 17 * u) % len
             if (s < wet - 2 * u) bead(at(s, w * 0.6f * sin(i * 2.3f + seed + t * 1.7f)), (0.9f + 0.5f * ((i * 0.37f) % 1f)) * u, 0.75f)
         }
         // čelo vody při napouštění a vypouštění
