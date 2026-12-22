@@ -471,10 +471,6 @@ fun DrawScope.drawDrop(c: Offset, r: Float, stretch: Float) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Odpadní vpusť s vírem
-// ---------------------------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------------------------
 // Pulzující indikátor stavu (GPS)
 // ---------------------------------------------------------------------------------------------
 
@@ -484,7 +480,7 @@ fun PulseIndicator(color: Color, clock: State<Float>, animate: Boolean, modifier
         modifier.drawBehind {
             if (!animate) return@drawBehind
             val q = (clock.value % 1.8f) / 1.8f
-            drawCircle(color.copy(alpha = 0.45f * (1 - q)), radius = size.minDimension / 2 * (0.7f + 0.8f * q), center = center)
+            drawCircle(color.copy(alpha = 0.45f * (1 - q)), radius = size.minDimension / 2 * (0.55f + 0.45f * q), center = center) // nepřesáhne vlastní plochu, jinak ho okolí ořízne
         },
         contentAlignment = Alignment.Center,
         content = content,
