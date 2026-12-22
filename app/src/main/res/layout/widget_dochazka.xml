@@ -142,7 +142,7 @@
                 android:layout_height="match_parent"
                 android:gravity="center_vertical"
                 android:orientation="vertical"
-                android:paddingStart="16dp"
+                android:paddingStart="26dp"
                 android:paddingEnd="72dp">
 
                 <TextView

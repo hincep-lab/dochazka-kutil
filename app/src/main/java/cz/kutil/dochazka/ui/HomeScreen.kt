@@ -192,7 +192,7 @@ fun HomeScreen(
                         append("Docházka ")
                         withStyle(SpanStyle(color = Color(0xFF7CCBFF))) { append("Kutil") }
                     },
-                    fontSize = if (big) 22.sp else 25.sp, fontWeight = FontWeight.ExtraBold, color = Ind.onBg, maxLines = 1, style = PanelText,
+                    fontSize = if (big) shrink(18f) else 21.sp, fontWeight = FontWeight.ExtraBold, color = Ind.onBg, maxLines = 1, style = PanelText,
                 )
                 Text(state.settings.organization, fontSize = 12.sp, color = Ind.onBgDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

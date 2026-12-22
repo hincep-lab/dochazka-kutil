@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /**
@@ -120,6 +121,6 @@ private val Type = Typography().let { t ->
 fun DochazkaTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = Scheme, typography = Type) {
         // i texty bez vlastního stylu dostanou moderní písmo
-        androidx.compose.material3.ProvideTextStyle(Type.bodyLarge, content)
+        androidx.compose.material3.ProvideTextStyle(Type.bodyLarge.copy(lineHeight = 1.35.em), content)
     }
 }

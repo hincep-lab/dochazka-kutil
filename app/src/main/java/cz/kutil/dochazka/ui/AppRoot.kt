@@ -340,7 +340,7 @@ private fun IndBottomBar(selected: Tab?, pendingCount: Int, onSelect: (Tab) -> U
                     } else {
                         Icon(painterResource(icon), contentDescription = t.label, tint = tint, modifier = Modifier.size(24.dp))
                     }
-                    Text(t.label, fontSize = 11.5.sp, fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.SemiBold, color = tint, maxLines = 1)
+                    Text(t.label, fontSize = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 390) shrink(10f) else shrink(11.5f), softWrap = false, fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.SemiBold, color = tint, maxLines = 1)
                 }
             }
         }

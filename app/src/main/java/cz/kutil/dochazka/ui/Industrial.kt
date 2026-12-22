@@ -530,7 +530,7 @@ fun MonthMetrics(month: cz.kutil.dochazka.core.MonthSummary, modifier: Modifier 
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MetricTile(cz.kutil.dochazka.core.WorkCalc.formatHm(month.totalMinutes), "hodin celkem", Modifier.weight(1.15f))
         MetricTile(
-            cz.kutil.dochazka.core.WorkCalc.formatHm(month.overtimeMinutes), "z toho přesčas", Modifier.weight(1.1f),
+            cz.kutil.dochazka.core.WorkCalc.formatHm(month.overtimeMinutes), "přesčas", Modifier.weight(1.1f),
             color = if (month.overtimeMinutes > 0) Ind.amberText else Ind.text,
         )
         MetricTile("$worked", "dnů s prací", Modifier.weight(0.9f))

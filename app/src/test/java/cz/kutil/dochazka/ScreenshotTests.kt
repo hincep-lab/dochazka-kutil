@@ -441,4 +441,22 @@ class ScreenshotTests {
             }
         }
     }
+
+    private fun plain(name: String, content: @Composable (MainViewModel) -> Unit) {
+        val vm = MainViewModel(ApplicationProvider.getApplicationContext())
+        shoot(name) {
+            Box(Modifier.fillMaxSize()) {
+                WetBackground()
+                androidx.compose.material3.Surface(color = androidx.compose.ui.graphics.Color.Transparent, contentColor = cz.kutil.dochazka.ui.Ind.onBg) { content(vm) }
+            }
+        }
+    }
+
+    /** Nastavení mimo demo: chybějící oprávnění a nevybraná záloha se rozbalí samy. */
+    @Test
+    @Config(qualifiers = "w412dp-h1900dp-xxhdpi")
+    fun settingsOpen() = plain("34_nastaveni_rozbalene") { cz.kutil.dochazka.ui.SettingsScreen(it, craftedState(open = false, pending = false), onOpenDiag = {}) }
+
+    @Test
+    fun onboarding() = plain("35_pruvodce") { cz.kutil.dochazka.ui.OnboardingScreen(it, UiState(loaded = true)) }
 }

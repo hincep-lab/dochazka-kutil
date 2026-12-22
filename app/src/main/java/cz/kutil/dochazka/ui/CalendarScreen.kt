@@ -158,7 +158,7 @@ fun CalendarScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> 
                 BigActionButton("Dovolená", ActionKind.GLASS, Modifier.weight(1f), iconRes = AppIcons.VACATION, height = 50.dp) { vacationDialog = true }
             }
             Text(
-                "Nemoc, lékař, náhradní volno a další nepřítomnosti zadáš v detailu dne (Upravit / doplnit → Označení dne).",
+                "Nemoc, lékař, náhradní volno a další nepřítomnosti zadáš v detailu dne (Upravit → Označení dne).",
                 fontSize = 12.sp, color = Ind.textMuted,
             )
         }

@@ -142,7 +142,7 @@ fun MonthScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> Uni
                     FilterChip(
                         selected = onlyUnconfirmed,
                         onClick = { onlyUnconfirmed = !onlyUnconfirmed },
-                        label = { Text("Jen nepotvrzené") },
+                        label = { Text("Nepotvrzené", fontSize = shrink(13f)) },
                     )
                 }
             }
