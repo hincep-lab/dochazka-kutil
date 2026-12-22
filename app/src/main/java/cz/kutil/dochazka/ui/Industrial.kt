@@ -349,6 +349,7 @@ fun BigActionButton(
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(120), label = "press")
     val shape = RoundedCornerShape(if (height >= 56.dp) 20.dp else 16.dp)
     val glass = kind == ActionKind.GLASS
+    val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 390
     Box(
         modifier
             .heightIn(min = height)
@@ -365,7 +366,7 @@ fun BigActionButton(
             .then(if (enabled) Modifier else Modifier.background(Color(0x88000000))),
         contentAlignment = Alignment.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = if (narrow) 8.dp else 14.dp, vertical = 8.dp)) {
             when {
                 leading != null -> {
                     leading()
@@ -383,7 +384,7 @@ fun BigActionButton(
             Text(
                 text,
                 color = st.text,
-                fontSize = if (height >= 56.dp) shrink(20f) else shrink(15.5f),
+                fontSize = if (height >= 56.dp) shrink(20f) else if (narrow) shrink(14f) else shrink(15.5f),
                 fontWeight = if (height >= 56.dp) FontWeight.ExtraBold else FontWeight.Bold,
                 letterSpacing = if (height >= 56.dp) 0.2.sp else 0.sp,
                 textAlign = TextAlign.Center,
