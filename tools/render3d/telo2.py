@@ -29,25 +29,28 @@ def brass(): return new_mat('mosaz', Base_Color=(.80, .52, .20), Metallic=1.0, R
 def steel(): return new_mat('ocel', Base_Color=(.62, .65, .70), Metallic=1.0, Roughness=.26)
 
 def torso_sdf(g):
-    d = smin(ell(g, (0, 0, 50.5), (11.8, 8.2, 9.5)), cap(g, (-9.4, .8, 56.6), (9.4, .8, 56.6), 4.7), 5)
-    d = smin(d, ell(g, (0, -3.0, 41), (12.2, 10.6, 10.5)), 5); d = smin(d, ell(g, (0, .3, 32.5), (11.6, 9.0, 7.5)), 5); d = smin(d, ell(g, (0, 2.2, 28.5), (10.2, 8.4, 6)), 3)
-    return smin(d, cap(g, (0, 1.0, 57), (0, .6, 63.0), 6.0, 5.0), 4)
+    # vypnutý hrudník, rovná záda, ramena níž než krk
+    d = smin(ell(g, (0, -1.6, 49.5), (10.6, 8.3, 9.6)), cap(g, (-7.6, -.9, 54.2), (7.6, -.9, 54.2), 4.5), 5)
+    d = smin(d, ell(g, (0, -1.6, 40.5), (10.8, 9.0, 10.5)), 5); d = smin(d, ell(g, (0, -.4, 32), (10.4, 8.3, 7.5)), 5); d = smin(d, ell(g, (0, .6, 28.5), (9.6, 7.8, 6)), 3)
+    return smin(d, cap(g, (0, -.6, 55), (0, -1.0, 63.5), 4.9, 4.5), 3)
 def trup():
     g = grid((-17, -17, 20), (17, 13, 68)); b = torso_sdf(g); X, Y, Z = g.X, g.Y, g.Z; f = folds(X, Y, Z, seed=2)
     # košile
     sh = b - .9 * (f - .35) * ss(63, 58, Z); sh = smax(sh, 45 - Z - 6, .5); pl = np.maximum(np.abs(X) - 1.25, Y + 2); sh = np.minimum(sh, smax(b - .38, pl, .25))
-    r = np.sqrt((X / 1.0) ** 2 + ((Y - .7) / 1.0) ** 2); an = np.arctan2(X, -(Y - .7)); hc = 62.6 + 2.6 * ss(.5, 2.4, np.abs(an)); col = np.maximum(np.abs(r - (6.1 + (Z - 60) * -.02 + 1.0 * ss(64, 60, Z))) - .45, np.maximum(Z - hc, 58.5 - Z)); col = np.maximum(col, .32 - np.abs(an)) - .22
-    wing = np.maximum(np.abs(b - 1.0) - .28, np.maximum(np.maximum(Z - 62.6, 56.6 + 1.1 * np.abs(np.abs(X) - 3.7) - Z), np.maximum(np.abs(np.abs(X) - 4.1) - 2.9, Y + 1.0))) - .18; sh = np.minimum(np.minimum(sh, col), wing)
+    r = np.sqrt((X / 1.0) ** 2 + ((Y + .9) / 1.0) ** 2); an = np.arctan2(X, -(Y + .9)); hc = 61.0 + 1.2 * ss(.5, 2.4, np.abs(an)); col = np.maximum(np.abs(r - (5.3 + .8 * ss(63, 59, Z))) - .45, np.maximum(Z - hc, 56.5 - Z)); col = np.maximum(col, .32 - np.abs(an)) - .22
+    wing = np.maximum(np.abs(b - 1.0) - .28, np.maximum(np.maximum(Z - 60.6, 54.4 + 1.1 * np.abs(np.abs(X) - 3.7) - Z), np.maximum(np.abs(np.abs(X) - 4.1) - 2.9, Y + 1.0))) - .18; sh = np.minimum(np.minimum(sh, col), wing)
     def c(x, y, z): a = np.arctan2(x, -y + 2.0); return plaid(a * 11.5 + 1.2, z, folds(x, y, z, seed=2))
     mesh(g, sh, fabric('flanel', sheen=.5), c)
     for z in (52.6, 57.2): 
         p, _ = hit(b, g, 0, z, .7); put(knob(p, .55, new_mat('knof', Base_Color=(.55, .47, .33), Roughness=.3)))
+    # krk (hlava má jen bradu s vousem)
+    sk = vcol(new_mat('krk', Roughness=.46, Subsurface_Weight=.3, Subsurface_Scale=.06)); mesh(g, smax(cap(g, (0, -.9, 55), (0, -1.2, 68), 4.35, 4.3), Z - 67.2, .3), bump(sk, 2.2, .1), lambda x, y, z: (.62 - .22 * ss(60, 65, z))[:, None] * np.array([.74, .37, .235]) * (.92 + .16 * noise(x, y, z))[:, None])
     # lacláče
     f2 = folds(X * 1.0, Y, Z * 1.25, seed=7) ; low = ss(44, 30, Z); o = b - .95 - 1.25 * (f2 - .30) * (.35 + .65 * low)
     top = 45.0 + 3.5 * ss(-3, 8, Y); bib = np.maximum(np.maximum(np.abs(X) - (7.9 + .22 * np.maximum(50 - Z, 0)), Z - 55.6), Y + 1.0); reg = smin(bib, Z - top, 3.0); ov = smax(o, reg, .35)
-    strap = np.maximum(smax(b - 1.55, .35 - b, .2), np.maximum(np.abs(np.abs(X) - 6.1 - .26 * np.maximum(Z - 54.5, 0)) - 1.45, np.maximum(53.4 - Z + 20 * (Y > 4), Z - 62.4))) - .1; ov = np.minimum(ov, strap)
+    strap = np.maximum(smax(b - 1.55, .35 - b, .2), np.maximum(np.abs(np.abs(X) - 6.1 - .26 * np.maximum(Z - 54.5, 0)) - 1.45, np.maximum(53.4 - Z + 20 * (Y > 4), Z - 60.6))) - .1; ov = np.minimum(ov, strap)
     px = np.maximum(np.abs(X) - 4.5, np.abs(Z - 49.6) - 3.6); px = np.maximum(px, -(Z - 46.6 - .5 * np.abs(X) * .4) - .8); poc = smax(smax(b - 1.75, px, .35), Y + 2, .2); ov = np.minimum(ov, poc)
-    hem = smax(b - 1.75, np.abs(reg + .75) - .65, .35); ov = np.minimum(ov, np.maximum(hem, 42 - Z))
+    hem = smax(b - 1.45, np.abs(reg + .75) - .65, .35); ov = np.minimum(ov, np.maximum(hem, 42 - Z))
     def c2(x, y, z):
         q = np.clip(((np.stack([x, y, z], 1) - g.lo) / g.h).round().astype(int), 0, np.array(b.shape) - 1).T; F_ = f2[tuple(q)]; R_ = reg[tuple(q)]; P_ = px[tuple(q)]; co = denim(F_, .10 * (z > 45)); e = np.minimum(np.abs(R_ + 1.55), np.where(y < -2, np.abs(P_ + .75), 9)); s = np.abs(np.abs(np.abs(x) - 6.1 - .26 * np.maximum(z - 54.5, 0)) - 1.05) + 9 * (z < 56.2); e = np.minimum(e, s)
         k = (ss(.26, .12, e) * (np.mod(x * .9 + z * .9 + y * .6, 1.0) < .62))[:, None]; edge = ss(.4, 0, np.abs(R_))[:, None] * .4; co = co * (1 - edge) + np.array([.20, .28, .40]) * edge; return co * (1 - k) + STITCH * k
@@ -57,15 +60,15 @@ def trup():
     # opasek a brašna
     be = np.maximum(smax(b - 2.35, 1.2 - b, .25), np.abs(Z - 34.0) - 1.75) - .12; le = leather(); mesh(g, be, le, lambda x, y, z: leath(x, y, z) * (1 - .55 * ss(.35, .1, np.abs(np.abs(z - 34) - 1.35)))[:, None])
     p, n = hit(b, g, 0, 34, 2.5); q = np.maximum(np.maximum(np.abs(X) - 2.7, np.abs(Z - 34) - 2.35), np.abs(Y - p[1]) - .30) - .25; q = smax(q, -(np.maximum(np.abs(X) - 1.7, np.abs(Z - 34) - 1.35)), .3); q = np.minimum(q, np.maximum(np.abs(X + .2) - .32, np.maximum(np.abs(Z - 34) - 1.9, np.abs(Y - p[1] + .25) - .3)) - .1); mesh(g, q, br)
-    for a, w in ((-66, 4.3), (74, 3.6)):
-        A = math.radians(a); dx, dy = math.sin(A), -math.cos(A); R0 = 13.6; cx, cy = dx * R0, dy * (R0 - 1.0) ; gg = grid((cx - 8, cy - 8, 19), (cx + 8, cy + 8, 46)); po = box(gg, (cx, cy, 28.4), (w, 2.0, 5.4), (0, 0, A), 1.3); po = po - .25 * noise(gg.X * .4, gg.Y * .4, gg.Z * .4); po = smax(po, -box(gg, (cx, cy, 34.5), (w - .7, 1.2, 4), (0, 0, A), .6), .3); po = np.minimum(po, box(gg, (cx + dx * 1.9, cy + dy * 1.9, 26.6), (w * .72, .8, 3.0), (0, 0, A), .6)); po = np.minimum(po, box(gg, (cx, cy, 33.0), (w + .3, 2.3, .55), (0, 0, A), .4))
+    for a, w in ((-88, 4.3),):
+        A = math.radians(a); dx, dy = math.sin(A), -math.cos(A); R0 = 12.2; cx, cy = dx * R0, dy * (R0 - 1.0) ; gg = grid((cx - 8, cy - 8, 19), (cx + 8, cy + 8, 46)); po = box(gg, (cx, cy, 28.4), (w, 2.0, 5.4), (0, 0, A), 1.3); po = po - .25 * noise(gg.X * .4, gg.Y * .4, gg.Z * .4); po = smax(po, -box(gg, (cx, cy, 34.5), (w - .7, 1.2, 4), (0, 0, A), .6), .3); po = np.minimum(po, box(gg, (cx + dx * 1.9, cy + dy * 1.9, 26.6), (w * .72, .8, 3.0), (0, 0, A), .6)); po = np.minimum(po, box(gg, (cx, cy, 33.0), (w + .3, 2.3, .55), (0, 0, A), .4))
         mesh(gg, po, le, lambda x, y, z: leath(x, y, z, (.26, .11, .042)))
         if a < 0:
             tx, ty = math.cos(A), math.sin(A)
             for j, (m, l, rr) in enumerate(((new_mat('r1', Base_Color=(.62, .02, .015), Roughness=.28, Coat_Weight=.6), 40.0, 1.0), (st, 38.6, .62), (new_mat('r2', Base_Color=(.90, .42, .01), Roughness=.35, Coat_Weight=.4), 41.2, 1.05))):
                 ux, uy = cx + tx * (j - 1) * 2.4, cy + ty * (j - 1) * 2.4; h_ = cap(gg, (ux, uy, 30), (ux + dx * .6, uy + dy * .6, l), rr * .9, rr); mesh(gg, h_ - .10 * np.cos(gg.Z * 3.5) * (rr > .9), m)
 def stin():
-    o = put(D.mesh(*(lambda g: (g, smin(ell(g, (0, -2, 72), (9.5, 10, 11)), ell(g, (0, -7, 63.5), (6, 4, 4)), 3)))(grid((-12, -15, 56), (12, 10, 86), .6)), None, 'stin')); o.visible_camera = False
+    o = put(D.mesh(*(lambda g: (g, ell(g, (0, -3, 80), (9, 10, 10.5))))(grid((-12, -15, 66), (12, 10, 93), .6)), None, 'stin')); o.visible_camera = False
 def hit(d, g, x, z, off):
     """bod před povrchem na přední straně"""
     i, k = int(round((x - g.lo[0]) / g.h)), int(round((z - g.lo[2]) / g.h)); j = int(np.argmax(d[i, :, k] < off)); y = g.lo[1] + j * g.h; n = np.array([d[i + 2, j, k] - d[i - 2, j, k], d[i, j + 2, k] - d[i, j - 2, k], d[i, j, k + 2] - d[i, j, k - 2]]); return np.array([x, y, z]), n / np.linalg.norm(n)

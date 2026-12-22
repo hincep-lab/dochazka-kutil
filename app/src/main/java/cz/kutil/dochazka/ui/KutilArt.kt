@@ -83,8 +83,8 @@ internal fun DrawScope.floorShadow(cx: Float, floorY: Float, half: Float, u: Flo
 
 // Klouby (dp postavy, 0 = podlaha)
 private const val HIP = -31f
-internal const val HEAD_X = 3f
-internal const val HEAD_Y = -71.6f
+internal const val HEAD_X = 1.6f
+internal const val HEAD_Y = -72.5f
 /** O kolik klesne tělo, když si sedne. */
 internal const val SIT_DROP = 20f
 private const val HEAD_K = 0.86f
@@ -165,7 +165,7 @@ private fun headOfPose(p: Pose, t: Float): String {
 }
 
 private fun DrawScope.drawKutilArm(p: Pose, u: Float, back: Boolean) {
-    val sh = if (back) Offset(-7.5f * u, -55 * u) else Offset(1.5f * u, -55.5f * u)
+    val sh = if (back) Offset(4f * u, -54.2f * u) else Offset(-2.6f * u, -54.6f * u)
     var a = if (back) p.armL else p.armR
     var fa = a + (25f + 35f * abs(a) / 180f) * (if (a >= 0) 1 else -1) // loket se ohýbá víc, když je ruka nahoře
     val thumb = p.thumb && !back

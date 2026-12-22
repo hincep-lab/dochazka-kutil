@@ -49,7 +49,7 @@ def turn(deg, tilt=0):
     e.rotation_euler = (math.radians(tilt), 0, math.radians(deg)); return e
 
 EX, EY, EZ, ER = .335, -.735, .10, .245
-def face_sdf(g, smile=1.0, grin=0.0):
+def face_sdf(g, smile=1.7, grin=0.0):
     ax = np.abs(g.X)
     class M: pass
     s = M(); s.X, s.Y, s.Z = ax, g.Y, g.Z            # souměrně
@@ -62,7 +62,7 @@ def face_sdf(g, smile=1.0, grin=0.0):
     n = smin(n, ell(s, (.115, -.965, -.135), (.085, .10, .078)), .06); d = smin(d, n, .10)
     d = smax(d, -ell(s, (.062, -1.03, -.225), (.038, .055, .035)), .03)
     ear = smin(ell(s, (.93, .10, .06), (.075, .20, .27), (.12, .10, -.35)), ell(s, (.90, .06, -.17), (.07, .12, .12)), .08); ear = smax(ear, -ell(s, (1.0, .06, .07), (.055, .115, .17), (.12, .10, -.35)), .05); d = smin(d, ear, .07)
-    d = smin(d, cap(g, (0, .16, -.7), (0, .22, -1.6), .47, .50), .20)
+    d = smin(d, cap(g, (0, .12, -.55), (0, .10, -.72), .44, .40), .20)
     # víčka
     e = np.sqrt((ax - EX) ** 2 + (g.Y - EY) ** 2 + (g.Z - EZ) ** 2)
     return d, e
@@ -85,13 +85,13 @@ def sph(c, r, m, sc=(1, 1, 1)):
 
 def head(h=.014, up=.62, lo=-.60, gaze=(.18, -1, -.02), brow=0.0, browin=0.0, mouth='smile', hat=True, nh=1.0, wink=False):
     rng = np.random.default_rng(5); g = G((-1.15, -1.35, -1.55), (1.15, 1.2, 1.35), h)
-    base, _ = face_sdf(g, 1.0 if mouth != 'sad' else .0); ax = np.abs(g.X)
+    base, _ = face_sdf(g, 1.8 if mouth != 'sad' else .0); ax = np.abs(g.X)
     # ústa
     if mouth == 'grin':
-        mz = -.47 + .30 * ax ** 2 - 0; d = smax(base, -smax(smax(ell(g, (0, -.80, -.49), (.29, .30, .16)), (g.Z - (-.425 + .42 * ax ** 2)), .03), ax - .31, .05), .035)
-        d = smin(d, path(g, [(x, -.835 + .62 * x * x, -.635 + 1.35 * x * x) for x in np.linspace(-.27, .27, 13)], [.034 + .022 * math.cos(x * 2.0) for x in np.linspace(-.27, .27, 13)]), .035)
+        mz = -.47 + .30 * ax ** 2 - 0; d = smax(base, -smax(smax(ell(g, (0, -.80, -.49), (.32, .30, .20)), (g.Z - (-.425 + .42 * ax ** 2)), .03), ax - .31, .05), .035)
+        d = smin(d, path(g, [(x, -.835 + .62 * x * x, -.675 + 1.45 * x * x) for x in np.linspace(-.27, .27, 13)], [.034 + .022 * math.cos(x * 2.0) for x in np.linspace(-.27, .27, 13)]), .035)
     else:
-        k = {'smile': .55, 'calm': .22, 'sad': -.55}[mouth]; xs = np.linspace(-.25, .25, 13); z0 = -.50
+        k = {'smile': .95, 'calm': .22, 'sad': -.55}[mouth]; xs = np.linspace(-.25, .25, 13); z0 = -.50
         line = path(g, [(x, -.90 + .55 * x * x, z0 + k * x * x) for x in xs], [.022] * 13); d = smax(base, -line, .035)
         d = smin(d, path(g, [(x * .8, -.850 + .60 * x * x, z0 - .068 + k * .7 * x * x) for x in xs], [.052 * math.cos(x * 4.2) + .006 for x in xs]), .05)
     if wink: d0 = lids(g, d, up, lo); d1 = lids(g, d, -.20, -.24); d = np.where(g.X < 0, d0, d1)
@@ -113,12 +113,12 @@ def head(h=.014, up=.62, lo=-.60, gaze=(.18, -1, -.02), brow=0.0, browin=0.0, mo
     cor = new_mat('cornea', Base_Color=(1, 1, 1), Roughness=.0, Transmission_Weight=1.0, IOR=1.36); lash = new_mat('lash', Base_Color=(.018, .010, .008), Roughness=.6)
     for s in (-1, 1):
         c = Vector((s * EX, EY, EZ)); eg = G(tuple(c - Vector((.27,) * 3)), tuple(c + Vector((.27,) * 3)), .0075); e = np.sqrt((eg.X - c.x) ** 2 + (eg.Y - c.y) ** 2 + (eg.Z - c.z) ** 2)
-        along = ((eg.X - c.x) * G_.x + (eg.Y - c.y) * G_.y + (eg.Z - c.z) * G_.z); ra = np.sqrt(np.maximum(e ** 2 - along ** 2, 0)); ir = ER * .56
+        along = ((eg.X - c.x) * G_.x + (eg.Y - c.y) * G_.y + (eg.Z - c.z) * G_.z); ra = np.sqrt(np.maximum(e ** 2 - along ** 2, 0)); ir = ER * .60
         ed = smin(e - ER, np.sqrt((eg.X - c.x - G_.x * .075) ** 2 + (eg.Y - c.y - G_.y * .075) ** 2 + (eg.Z - c.z - G_.z * .075) ** 2) - ER * .76, .04)
         def col(x, y, z, c=c):
             q = np.stack([x - c.x, y - c.y, z - c.z], 1); al = q @ np.array(G_); r = np.sqrt(np.maximum((q ** 2).sum(1) - al ** 2, 0)) / ir; up_ = Vector((0, 0, 1)); an = np.arctan2(q[:, 2] - al * G_.z, q[:, 0] - al * G_.x); f = al > 0
-            w = np.array([.90, .875, .845]); st = .5 + .5 * np.sin(an * 34 + 3 * np.sin(an * 7)) * np.sin(an * 13 + 1); iris = np.array([.09, .30, .34]) * (.55 + 1.05 * ss(.95, .42, r))[:, None] * (.75 + .5 * st)[:, None]; iris = iris + np.array([.42, .24, .05]) * (np.exp(-((r - .52) / .10) ** 2) * .6)[:, None]
-            iris = iris * (1 + .9 * np.clip(-(q[:, 2] - al * G_.z) / ir, 0, 1))[:, None]; iris = iris * ss(1.0, .86, r)[:, None]; k = (ss(1.03, .97, r) * f)[:, None]; pu = (ss(.475, .43, r) * f)[:, None]; return (w * (1 - k) + iris * k) * (1 - pu) + .002 * pu
+            w = np.array([.90, .875, .845]); st = .5 + .5 * np.sin(an * 34 + 3 * np.sin(an * 7)) * np.sin(an * 13 + 1); iris = np.array([.045, .135, .19]) * (.55 + 1.05 * ss(.95, .42, r))[:, None] * (.75 + .5 * st)[:, None]; iris = iris + np.array([.42, .24, .05]) * (np.exp(-((r - .52) / .10) ** 2) * .6)[:, None]
+            iris = iris * (1 + .9 * np.clip(-(q[:, 2] - al * G_.z) / ir, 0, 1))[:, None]; iris = iris * ss(1.0, .86, r)[:, None]; k = (ss(1.03, .97, r) * f)[:, None]; pu = (ss(.54, .50, r) * f)[:, None]; return (w * (1 - k) + iris * k) * (1 - pu) + .002 * pu
         em = vcol(new_mat('eye', Roughness=.4, Coat_Weight=1.0, Coat_Roughness=.015, Coat_IOR=1.45)); mesh(eg, ed, em, 'eye', col)
         # tmavá linka řas po hraně horního víčka
         pts, ra_ = [], []
@@ -138,7 +138,7 @@ def head(h=.014, up=.62, lo=-.60, gaze=(.18, -1, -.02), brow=0.0, browin=0.0, mo
         return P_
     def beard(p, n):
         a = np.abs(p[:, 0]); x, y, z = a, p[:, 1], p[:, 2]; line = np.where(y > -.55, -.02 - .22 * ss(.25, -.55, y), -.40 + .75 * np.clip(x - .36, -1, 1)); keepm = (z < line + rng.normal(0, .018, len(p))) & (z > -1.08) & (y < .30) & (x > -1)
-        mouthz = (x < .27 - .5 * np.clip(-.56 - z, 0, 1)) & (z > -.635) & (y < -.6); side = (y > .16) & (z > .0); throat = (z < -.93) & (y > -.45); return keepm & ~mouthz & ~side & ~throat
+        mouthz = (x < .27 - .5 * np.clip(-.56 - z, 0, 1)) & (z > (-.70 if mouth == 'grin' else -.635)) & (y < -.6); side = (y > .16) & (z > .0); throat = (z < -.93) & (y > -.45); return keepm & ~mouthz & ~side & ~throat
     P, N = surface(g, base, int(150000 * nh), rng, beard); L = (.115 + .16 * ss(-.45, -.95, P[:, 2]) + .05 * ss(-.4, -.8, P[:, 1])) * rng.uniform(.7, 1.15, len(P))
     df = lambda p: np.stack([-p[:, 0] * .25, .25 + .0 * p[:, 1], -np.ones(len(p))], 1) if True else None
     H = grow(P, N, L, df, np.full(len(P), .75), clump=.35); i = rng.random(len(H)) < .84; hair(H[i], hm, .0042); hair(H[~i], hm2, .0042)
