@@ -70,11 +70,20 @@ float height(float2 p) {
     if (since > 0.0) h -= 3.4 * exp(-d * d / 16.0) * exp(-since * 11.0);
     float fk = pour();
     if (fk > 0.0 && rose > 0.5) {                       // déšť ze sprchy: drobné kroužky pod tryskami a vlna do stran
-        float id = clamp(floor((p.x - nx) / 7.3 + 0.5), -4.0, 4.0);
-        float d0 = length(float2(p.x - nx - id * 7.3, (p.y - DEPTH * 0.5 - 7.0 * sin(id * 2.6)) * 0.8));
-        float cell = 1.0 - smoothstep(1.8, 3.65, abs(p.x - nx - id * 7.3));   // u kraje buňky do nuly, ať nejsou vidět hrany
-        float de = length(float2(max(abs(p.x - nx) - 27.0, 0.0), p.y - DEPTH * 0.5));
-        h += fk * (1.15 * cell * exp(-d0 * 0.16) * sin(d0 * 1.15 - 8.0 * W * t + id * 2.0) + 0.75 * exp(-de * 0.045) * sin(de * 0.50 - 8.0 * W * t));
+        float ax = abs(p.x - nx);
+        if (ax < 33.0) {
+            float id = clamp(floor((p.x - nx) / 7.3 + 0.5), -4.0, 4.0);
+            float cell = 1.0 - smoothstep(1.8, 3.65, abs(p.x - nx - id * 7.3));   // u kraje buňky do nuly, ať nejsou vidět hrany
+            float dz = p.y - DEPTH * 0.5 - 7.0 * sin(id * 2.6);
+            if (cell > 0.0 && abs(dz) < 16.0) {
+                float d0 = length(float2(p.x - nx - id * 7.3, dz * 0.8));
+                h += fk * 1.15 * cell * exp(-d0 * 0.16) * sin(d0 * 1.15 - 8.0 * W * t + id * 2.0);
+            }
+        }
+        if (ax < 110.0) {
+            float de = length(float2(max(ax - 27.0, 0.0), p.y - DEPTH * 0.5));
+            h += fk * 0.75 * exp(-de * 0.045) * sin(de * 0.50 - 8.0 * W * t);
+        }
     } else if (fk > 0.0) h += fk * (1.15 * exp(-d * 0.055) * sin(d * 0.58 - 8.0 * W * t) - 1.2 * exp(-d * d / 22.0));
     return h;
 }
@@ -308,7 +317,7 @@ half4 main(float2 fc) {
         float gl = 0.45 + 0.55 * sin(K * p.x * 2.0 + 1.0 + W * t);
         c += light() * exp(-dd * dd * 2.2) * (0.38 + 0.42 * gl * gl);   // meniskus na skle
         float pk = pour();
-        if (pk > 0.0 && abs(p.x - nx) < 34.0 + 24.0 * rose && dd < 60.0) {                                                  // oblak vzduchu stržený proudem pod hladinu
+        if (pk > 0.0 && abs(p.x - nx) < 34.0 + 8.0 * rose && dd < 45.0) {                                                  // oblak vzduchu stržený proudem pod hladinu
             float ax = (mix(p.x - nx, max(abs(p.x - nx) - 24.0, 0.0), rose) + 1.5 * sin(dd * 0.16 - 8.0 * W * t)) / (5.0 + 0.30 * dd);
             float tx = 1.6 * smoothstep(0.25, 0.85, drift(float2(p.x * 0.42, dd * 0.24), float2(0.0, 2.2)));
             c += light() * pk * 0.42 * exp(-ax * ax) * exp(-dd * 0.075) * tx;

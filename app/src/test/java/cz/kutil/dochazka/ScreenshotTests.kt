@@ -156,6 +156,19 @@ class ScreenshotTests {
         }
     }
 
+    /** Napouštění okruhu: ventil se otevřel a voda stoupá po obou stranách ke sprše. */
+    @Test
+    @Config(qualifiers = "w900dp-h560dp-xhdpi")
+    fun pipeLoopFilling() = shoot("38_okruh_napousteni") {
+        val t = androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(3f) }
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+            for (fill in listOf(0.15f, 0.5f, 0.85f)) Box(Modifier.weight(1f).fillMaxSize()) {
+                WetBackground()
+                cz.kutil.dochazka.ui.PipeLoop(t, cz.kutil.dochazka.ui.WaterState(0f, 0f, fill), working = true, animate = true, scroll = { 0 })
+            }
+        }
+    }
+
     /** Šířka Galaxy S24 Ultra ve výchozím nastavení. */
     @Test
     @Config(qualifiers = "w384dp-h832dp-xxhdpi")
