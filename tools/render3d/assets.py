@@ -215,30 +215,34 @@ def vpust():
     render('g_odtokova_mrizka')
 
 def obklad():
-    """Glazovaný obklad: velké dlaždice, tenká spára, měkké světlo shora, pár kapek."""
-    reset(1080, 2340, 1.0, transparent=False, samples=96)
+    """Moderní velkoformátový obklad: saténové desky, vlasová spára, měkké světlo shora, jen pár kapek."""
+    reset(1080, 2340, 1.0, transparent=False, samples=128)
     for o in list(bpy.data.objects):
         if o.type == 'LIGHT': bpy.data.objects.remove(o)
-    bpy.context.scene.world.node_tree.nodes['Background'].inputs[1].default_value = .10
-    area((-3, -9, 16), (9, 5), 2300, (.72, .85, 1), (0, 0, 7)); 
-    for o in (area((9, -8, 2), (4, 16), 420, (.55, .72, 1), (0, 0, 0)), area((0, -14, -5), (12, 12), 900, (.45, .65, 1), (0, 0, -5))): o.visible_glossy = False
-    area((-4.5, -5, 13.5), (.5, .5), 260, (1, 1, 1), (0, 0, 0))
-    rnd = random.Random(7)
-    t = 270; m = [mat('t%d' % i, (.010 + .003 * i, .040 + .006 * i, .115 + .014 * i), metal=0, rough=.16, bump=.10, scale=1.1, **{'Coat Weight': .6, 'Coat Roughness': .05}) for i in range(4)]
-    grout = mat('spara', (.004, .010, .024), metal=0, rough=.9, bump=.3)
+    bpy.context.scene.world.node_tree.nodes['Background'].inputs[1].default_value = .07
+    area((-1.5, -10, 17), (12, 6), 2500, (.62, .82, 1), (0, 0, 8))
+    for o in (area((10, -9, 0), (5, 20), 420, (.35, .60, 1), (0, 0, 0)), area((-9, -12, -6), (10, 14), 620, (.30, .52, 1), (0, 0, -5))): o.visible_glossy = False
+    area((-4.5, -5, 13.5), (.5, .5), 170, (1, 1, 1), (0, 0, 0))
+    rnd = random.Random(11); m = []
+    for i in range(3):      # desky s jemnou kresbou kamene
+        q = mat('d%d' % i, (.012, .040, .100), metal=0, rough=.34, bump=.05, scale=.9, **{'Coat Weight': .25, 'Coat Roughness': .22}); n, l = q.node_tree.nodes, q.node_tree.links; b = next(x for x in n if x.type == 'BSDF_PRINCIPLED')
+        t = n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = .55; t.inputs['Detail'].default_value = 9; t.inputs['Distortion'].default_value = 1.6; c = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Location'].default_value = (i * 7.3, 0, i * 3.1); l.new(c.outputs['Object'], mp.inputs[0]); l.new(mp.outputs[0], t.inputs['Vector'])
+        r = n.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = .30; r.color_ramp.elements[0].color = (.007, .026, .070, 1); r.color_ramp.elements[1].position = .72; r.color_ramp.elements[1].color = (.018, .062, .150, 1); l.new(t.outputs[0], r.inputs[0]); l.new(r.outputs[0], b.inputs['Base Color']); m.append(q)
+    grout = mat('spara', (.006, .018, .045), metal=0, rough=.9)
     bpy.ops.mesh.primitive_plane_add(size=60, location=(0, .11, 0), rotation=(math.pi / 2, 0, 0)); bpy.context.object.data.materials.append(grout)
-    for j in range(-1, 10):
-        for i in range(4):
-            c = P(i * t + t / 2, j * t + t / 2 - 45)
-            bpy.ops.mesh.primitive_cube_add(size=1, location=c, rotation=(rnd.uniform(-.012, .012), 0, rnd.uniform(-.012, .012)))
-            o = bpy.context.object; o.scale = ((t - 5) / 100, .22, (t - 5) / 100); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-            finish(o, m[rnd.randrange(4)], bevel=5, seg=5)
-    g = mat('kapka', (.55, .72, 1), metal=0, rough=.02, **{'Transmission Weight': .85, 'IOR': 1.4, 'Coat Weight': 1.0})
-    for k in range(70):
-        r = rnd.choice((3, 4, 4, 5, 6, 8, 11)) / 100
+    w, h = 540, 1020
+    for i in range(2):
+        for j in range(-1, 4):
+            c = P(i * w + w / 2, j * h + h / 2 - (170 if i == 0 else 680))
+            bpy.ops.mesh.primitive_cube_add(size=1, location=c, rotation=(rnd.uniform(-.004, .004), 0, rnd.uniform(-.004, .004)))
+            o = bpy.context.object; o.scale = ((w - 2.4) / 100, .22, (h - 2.4) / 100); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+            finish(o, m[rnd.randrange(3)], bevel=2.2, seg=4)
+    g = mat('kapka', (.60, .78, 1), metal=0, rough=.02, **{'Transmission Weight': .92, 'IOR': 1.36, 'Coat Weight': 1.0})
+    for k in range(34):
+        r = rnd.choice((3, 3, 4, 4, 5, 6, 8)) / 100
         p = P(rnd.uniform(0, 1080), rnd.uniform(0, 2340), 11)
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=p); o = bpy.context.object
-        o.scale = (r, r * .55, r * rnd.uniform(1.0, 1.35)); finish(o, g)
+        o.scale = (r, r * .5, r * rnd.uniform(1.0, 1.3)); finish(o, g)
     render('bg_wet')
 
 def ikona():

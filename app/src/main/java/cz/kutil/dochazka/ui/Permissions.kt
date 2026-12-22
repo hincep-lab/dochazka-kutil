@@ -143,10 +143,7 @@ fun SectionCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (iconRes != null) {
-                Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Ind.tonal),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(painterResource(iconRes), null, tint = Ind.blueLight, modifier = Modifier.size(22.dp)) }
+                TitleIcon(iconRes, size = 40.dp)
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {

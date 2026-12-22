@@ -61,8 +61,16 @@ def sprcha():
     lathe(prof, P(x, 646 - 74), -Z, ch, seg=128, bevel=2); lathe([(0, 226), (6, 224)], P(x, 717), -Z, ST())
     d = mat('trysky', (.02, .06, .11), metal=0, rough=.35)
     for i in range(9): cyl(P(x + (i - 4) * 54, 718, 60), P(x + (i - 4) * 54, 733, 60), 8, d, 2)
+def widget():
+    """malá sprcha na widget: trubka z pravého okraje, koleno, růžice; 80 x 30 dp"""
+    start(640, 240); ch, br = CH(), BR(); x = 640 - 54 * 8; y = 50; r = 26; q = 54
+    tube([P(900, y), P(x + 200, y)] + [P(x + q - q * math.sin(a), y + q - q * math.cos(a)) for a in [i * math.pi / 2 / 24 for i in range(25)]] + [P(x, 150)], r, ch)
+    collar(P(x + 86, y), X, 26, r + 6, br, 4); collar(P(560, y), X, 26, r + 6, br, 4); nut(P(560, y), X, 0.1, 1, br); nut(P(x, 136), Z, 20, 40, br)
+    lathe([(0, 34)] + [(8 + 40 * k, 38 + 130 * k ** 2.1) for k in [i / 20 for i in range(21)]] + [(54, 176), (68, 178), (74, 172)], P(x, 144), -Z, ch, seg=128, bevel=2); lathe([(0, 162), (4, 160)], P(x, 217), -Z, ST())
+    d = mat('trysky', (.02, .06, .11), metal=0, rough=.35)
+    for i in range(9): cyl(P(x + (i - 4) * 39, 218, 40), P(x + (i - 4) * 39, 227, 40), 6, d, 2)
 L = {'f_rovna_h': (rovna_h, (112, 0, 128, 240)), 'f_rovna_v': (rovna_v, (0, 112, 240, 128)), 'f_roh_tl': (lambda: roh(1, 1), (0, 0, 320, 320)), 'f_roh_tr': (lambda: roh(-1, 1), (160, 0, 480, 320)), 'f_roh_bl': (lambda: roh(1, -1), (0, 160, 320, 480)), 'f_roh_br': (lambda: roh(-1, -1), (160, 160, 480, 480)),
-     'f_spojka_h': (lambda: spojka(X), (40, 0, 200, 240)), 'f_spojka_v': (lambda: spojka(Z), (0, 40, 240, 200)), 'f_privod': (privod, (0, 0, 480, 368)), 'f_kolo': (kolo, (0, 0, 320, 320)), 'f_sprcha': (sprcha, (0, 0, 720, 832))}
+     'f_spojka_h': (lambda: spojka(X), (40, 0, 200, 240)), 'f_spojka_v': (lambda: spojka(Z), (0, 40, 240, 200)), 'f_privod': (privod, (0, 0, 480, 368)), 'f_kolo': (kolo, (0, 0, 320, 320)), 'f_sprcha': (sprcha, (0, 0, 720, 832)), 'f_widget': (widget, (0, 0, 640, 240))}
 if __name__ == '__main__':
     D = os.path.dirname(os.path.abspath(__file__)) + '/../../app/src/main/res/drawable-nodpi/'
     for n, (f, box) in L.items():

@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
@@ -416,14 +417,8 @@ private fun DrawScope.actPipe(e: Float, t: Float, floorY: Float, u: Float, fade:
     val pipeY = floorY - 108 * u
     val crackX = w * 0.5f
     withAlpha(fade) {
-        val k = d / 64f
-        drawImage(pipes.h, srcOffset = androidx.compose.ui.unit.IntOffset.Zero, srcSize = androidx.compose.ui.unit.IntSize(pipes.h.width, pipes.h.height),
-            dstOffset = androidx.compose.ui.unit.IntOffset(0, pipeY.toInt()), dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), d.toInt()))
-        for (cx in listOf(w * 0.12f, w * 0.88f)) {
-            drawImage(pipes.clampH, srcOffset = androidx.compose.ui.unit.IntOffset.Zero, srcSize = androidx.compose.ui.unit.IntSize(pipes.clampH.width, pipes.clampH.height),
-                dstOffset = androidx.compose.ui.unit.IntOffset(cx.toInt(), (pipeY + d / 2 - pipes.clampH.height * k / 2).toInt()),
-                dstSize = androidx.compose.ui.unit.IntSize((pipes.clampH.width * k).toInt(), (pipes.clampH.height * k).toInt()))
-        }
+        drawHPipe(pipes, 0f, w, pipeY, d)
+        for (cx in listOf(w * 0.14f, w * 0.90f)) drawClamp(pipes, cx, pipeY, d)
         val crack = Path().apply {
             moveTo(crackX - 7 * u, pipeY + d * 0.55f); lineTo(crackX - 2 * u, pipeY + d * 0.35f)
             lineTo(crackX + 1 * u, pipeY + d * 0.7f); lineTo(crackX + 6 * u, pipeY + d * 0.45f)
@@ -431,7 +426,7 @@ private fun DrawScope.actPipe(e: Float, t: Float, floorY: Float, u: Float, fade:
         drawPath(crack, Color(0xFF1A2230), style = Stroke(2 * u, cap = StrokeCap.Round))
         if (e >= T.TAPE) {
             val tw = 22 * u * ez(sg(e, T.TAPE + 0.3f, T.FIXED))
-            drawRect(Color(0xFF9AA0A8), Offset(crackX - tw / 2, pipeY - 1 * u), Size(tw, d + 2 * u))
+            drawTapePatch(crackX, pipeY - 1 * u, tw, d + 2 * u)
         }
         // louže
         val puddle = if (e < T.FIXED) min(1f, e / 4f) else 1f - sg(e, T.FIXED + 2f, T.END) * 0.7f
@@ -465,8 +460,8 @@ private fun DrawScope.actLadder(e: Float, t: Float, floorY: Float, u: Float, fad
     val fixed = e > 9f
     withAlpha(fade) {
         // svislá trubka se ventilem
-        drawImage(pipes.v, srcOffset = androidx.compose.ui.unit.IntOffset.Zero, srcSize = androidx.compose.ui.unit.IntSize(pipes.v.width, pipes.v.height),
-            dstOffset = androidx.compose.ui.unit.IntOffset((px - d / 2).toInt(), (floorY - 172 * u).toInt()), dstSize = androidx.compose.ui.unit.IntSize(d.toInt(), (172 * u).toInt()))
+        drawImage(pipes.v, androidx.compose.ui.unit.IntOffset.Zero, androidx.compose.ui.unit.IntSize(pipes.v.width, pipes.v.height),
+            androidx.compose.ui.unit.IntOffset((px - 1.25f * d).toInt(), (floorY - 172 * u).toInt()), androidx.compose.ui.unit.IntSize((2.5f * d).toInt(), (172 * u).toInt()))
         // zátka na horním konci trubky
         drawRoundRect(Color(0xFF241A14), Offset(px - d / 2 - 3 * u, floorY - 176 * u), Size(d + 6 * u, 9 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.5f * u))
         drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFF8C96A2), Color(0xFFE4E9EE), Color(0xFF6E7884)), startX = px - d / 2 - 2 * u, endX = px + d / 2 + 2 * u), Offset(px - d / 2 - 2 * u, floorY - 175 * u), Size(d + 4 * u, 7 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2 * u))
@@ -659,38 +654,42 @@ private fun DrawScope.actLounge(e: Float, t: Float, floorY: Float, u: Float, sle
     sprite("tv", Offset(tvX, floorY), u)
     val scr = Rect(tvX - 38.5f * u, floorY - 91.6f * u, tvX + 38.5f * u, floorY - 45.6f * u)
     if (!sleep) {
-        // hokej: led, mantinely, červená a modré čáry, kruhy, hráči s hokejkami a puk; obrazovka trochu bliká
-        val flick = 0.92f + 0.08f * sin(t * 23f)
-        drawRect(Brush.verticalGradient(listOf(Color(0xFFEAF4FB).copy(alpha = flick), Color(0xFFC9DCEA))), scr.topLeft, scr.size)
-        // mantinel s reklamním pruhem
-        drawRect(Color(0xFF1E3A5F), scr.topLeft, Size(scr.width, 4 * u))
-        drawRect(Color(0xFFFFC107), Offset(scr.left + 8 * u, scr.top + 1 * u), Size(14 * u, 2 * u))
-        drawRect(Color(0xFFE53935), Offset(scr.left + 30 * u, scr.top + 1 * u), Size(14 * u, 2 * u))
-        drawLine(Color(0xFFD32F2F).copy(alpha = 0.8f), Offset(scr.center.x, scr.top + 4 * u), Offset(scr.center.x, scr.bottom), strokeWidth = 1.4f * u)
-        for (k in listOf(-1, 1)) {
-            val lx = scr.center.x + k * scr.width * 0.22f
-            drawLine(Color(0xFF1565C0).copy(alpha = 0.8f), Offset(lx, scr.top + 4 * u), Offset(lx, scr.bottom), strokeWidth = 1.4f * u)
-            // brankové kruhy a branky
-            drawCircle(Color(0xFFD32F2F).copy(alpha = 0.55f), 6 * u, Offset(scr.center.x + k * scr.width * 0.36f, scr.center.y + 2 * u), style = Stroke(0.8f * u))
-            val gx = scr.center.x + k * scr.width * 0.45f
-            drawRect(Color(0xFFD32F2F), Offset(gx - 1.5f * u, scr.center.y - 3 * u), Size(3 * u, 6 * u), style = Stroke(0.8f * u))
-        }
-        drawCircle(Color(0xFF1565C0).copy(alpha = 0.6f), 7 * u, Offset(scr.center.x, scr.center.y + 2 * u), style = Stroke(0.8f * u))
-        // puk kličkuje po ledu
-        val bx = scr.left + scr.width * (0.5f + 0.40f * sin(t * 1.3f))
-        val by = scr.top + 4 * u + (scr.height - 4 * u) * (0.55f + 0.32f * sin(t * 2.3f))
-        for (i in 0 until 4) {
-            val home = i % 2 == 0
-            val px = scr.left + scr.width * (0.5f + 0.38f * sin(t * 1.3f - 0.35f - i * 0.45f))
-            val py = scr.top + 4 * u + (scr.height - 4 * u) * (0.25f + 0.17f * i)
-            val dir = if (bx > px) 1f else -1f
-            drawLine(Color(0xFF3E2716), Offset(px, py + 1 * u), Offset(px + dir * 3.5f * u, py + 3.5f * u), strokeWidth = 0.9f * u) // hokejka
-            drawCircle(if (home) Color(0xFFD32F2F) else Color(0xFF1565C0), 2.2f * u, Offset(px, py))
-            drawCircle(Color(0xFF263238), 1.0f * u, Offset(px, py - 1.6f * u)) // helma
-        }
-        drawCircle(Color(0xFF111111), 1.5f * u, Offset(bx, by))
-        if (e in 17.6f..19.6f) { // GÓL – obrazovka bliká
-            drawRect(Color.White.copy(alpha = 0.35f * abs(sin(t * 14f))), scr.topLeft, scr.size)
+        // přímý přenos: led z tribuny, hráči s hokejkami, puk a ukazatel skóre
+        clipRect(scr.left, scr.top, scr.right, scr.bottom) {
+            val pan = 2.2f * u * sin(t * 0.6f) // kamera jemně jede za hrou
+            sprite("hokej", Offset(scr.left - 1.5f * u + pan * 0.5f - scr.width * 0.03f, scr.top - scr.height * 0.03f), u * 1.08f)
+            val px = 0.5f + 0.36f * sin(t * 1.3f)
+            val pz = 0.5f + 0.34f * sin(t * 2.3f)
+            // místo na ledě (x 0..1, hloubka 0 = vzadu .. 1 = vpředu) -> obrazovka
+            fun ice(x: Float, z: Float) = Offset(scr.center.x + (x - 0.5f) * scr.width * (0.78f + 0.42f * z) + pan, scr.top + scr.height * (0.38f + 0.54f * z))
+            val men = List(6) { i ->
+                val z = 0.10f + 0.155f * i
+                Triple(0.5f + 0.36f * sin(t * 1.3f - 0.30f - i * 0.38f) + 0.03f * sin(t * 3f + i), z, i % 2 == 0)
+            }
+            val puck = ice(px, pz)
+            fun puck() {
+                drawOval(Color(0x55000000), Offset(puck.x - 1.6f * u, puck.y - 0.3f * u), Size(3.2f * u, 1.3f * u))
+                drawOval(Color(0xFF0C0F14), Offset(puck.x - 1.3f * u, puck.y - 0.8f * u), Size(2.6f * u, 1.3f * u))
+            }
+            var shown = false
+            for ((x, z, home) in men) {
+                if (!shown && z > pz) { puck(); shown = true }
+                val o = ice(x, z)
+                val s = u * (0.52f + 0.34f * z)
+                drawOval(Color(0x33203A58), Offset(o.x - 5 * s, o.y - 1 * s), Size(10 * s, 2.4f * s))
+                sprite(if (home) "hrac_c" else "hrac_m", o, s, 7f * sin(t * 5f + z * 20f), flip = px < x)
+            }
+            if (!shown) puck()
+            // skóre
+            val sc = Offset(scr.left + 3 * u, scr.top + 3 * u)
+            drawRoundRect(Color(0xD90A1424), sc, Size(26 * u, 6 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.5f * u))
+            drawRoundRect(Color(0xFFD0302C), Offset(sc.x + 1.2f * u, sc.y + 1.2f * u), Size(6 * u, 3.6f * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(0.8f * u))
+            drawRoundRect(Color(0xFF2B62C4), Offset(sc.x + 18.8f * u, sc.y + 1.2f * u), Size(6 * u, 3.6f * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(0.8f * u))
+            for (k in listOf(10.4f, 15f)) drawRoundRect(Color.White, Offset(sc.x + k * u, sc.y + 1.6f * u), Size(1.2f * u, 2.8f * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(0.4f * u))
+            if (e in 17.6f..19.6f) drawRect(Color.White.copy(alpha = 0.35f * abs(sin(t * 14f))), scr.topLeft, scr.size) // GÓL!
+            // odlesk skla
+            val gl = Path().apply { moveTo(scr.left, scr.top); lineTo(scr.left + 30 * u, scr.top); lineTo(scr.left + 12 * u, scr.bottom); lineTo(scr.left, scr.bottom); close() }
+            drawPath(gl, Color.White.copy(alpha = 0.05f))
         }
         // záře obrazovky do pokoje
         drawCircle(Brush.radialGradient(listOf(Color(0x3360C0FF), Color.Transparent), center = scr.center, radius = 140 * u), 140 * u, scr.center)

@@ -46,8 +46,8 @@
                 android:indeterminateTintMode="multiply"
                 android:minWidth="1dp" android:maxWidth="2000dp"
                 android:minHeight="1dp" android:maxHeight="2000dp"
-                android:layout_width="14dp" android:layout_height="match_parent"
-                android:layout_gravity="end" android:layout_marginEnd="47dp" android:visibility="gone" />
+                android:layout_width="50dp" android:layout_height="match_parent"
+                android:layout_gravity="end" android:layout_marginEnd="29dp" android:visibility="gone" />
 
             <!-- výška podle odpracované doby (weightSum se mění z widgetu) -->
             <LinearLayout
@@ -154,7 +154,7 @@
                 android:orientation="vertical"
                 android:paddingStart="18dp"
                 android:paddingBottom="14dp"
-                android:paddingEnd="72dp">
+                android:paddingEnd="86dp">
 
                 <TextView
                     android:id="@+id/w_status"
@@ -210,14 +210,13 @@
             </LinearLayout>
         </FrameLayout>
 
-        <!-- kohoutek vychází z pravého okraje nádoby -->
+        <!-- sprcha vychází z pravého okraje nad nádobou (tools/render3d/ramecek.py) -->
         <ImageView
-            android:layout_width="64dp"
-            android:layout_height="37dp"
+            android:layout_width="80dp"
+            android:layout_height="30dp"
             android:layout_gravity="top|end"
             android:scaleType="fitXY"
-            android:scaleX="-1"
-            android:src="@drawable/g_kohoutek" />
+            android:src="@drawable/f_widget" />
     </FrameLayout>
 
     <TextView

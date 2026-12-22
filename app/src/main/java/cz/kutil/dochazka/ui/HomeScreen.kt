@@ -327,7 +327,7 @@ fun HomeScreen(
         // --- upozornění ----------------------------------------------------------------------
         if (anomalies.isNotEmpty() && !state.demo) {
             GlassCard {
-                SectionTitle("Ke kontrole", iconRes = R.drawable.ic_warning)
+                SectionTitle("Ke kontrole", iconRes = R.drawable.ic_warning, tint = Ind.amber)
                 for (a in anomalies.take(4)) AnomalyRow(a, open?.id, vm, onOpenDay, onEndWork) { ackTick++ }
             }
         }

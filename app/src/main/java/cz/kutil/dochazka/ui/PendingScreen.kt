@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cz.kutil.dochazka.core.PRAGUE
 import cz.kutil.dochazka.data.Confidence
 import cz.kutil.dochazka.data.EventSource
@@ -109,11 +110,16 @@ fun PendingScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> U
     ) {
         if (open.isEmpty()) {
             SteelCard {
-                SectionTitle("Všechno je vyřízené", iconRes = cz.kutil.dochazka.R.drawable.ic_check_circle)
-                Text(
-                    "Když odejdeš z domova nebo se vrátíš, objeví se tu dotaz. Počká na tebe, i když oznámení přehlédneš nebo telefon restartuješ.",
-                    style = MaterialTheme.typography.bodyMedium, color = Ind.textDim,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Všechno je vyřízené", fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.ExtraBold, color = Ind.text)
+                        Text(
+                            "Když odejdeš z domova nebo se vrátíš, objeví se tu dotaz. Počká na tebe, i když oznámení přehlédneš nebo telefon restartuješ.",
+                            style = MaterialTheme.typography.bodyMedium, color = Ind.textDim,
+                        )
+                    }
+                    KutilThumb(150.dp, Modifier.padding(start = 8.dp))
+                }
             }
         }
         for (p in open) {
@@ -131,9 +137,9 @@ fun PendingScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> U
                     if (p.adjustedAt != null) {
                         Text("Čas jsi upravil. Původně zjištěno: ${Fmt.dateTime(p.eventDetectedAt)}", style = MaterialTheme.typography.bodySmall)
                     }
-                    Text("Typ: ${eventTypeText(p)}")
-                    Text("Zdroj: ${sourceText(p)}")
-                    Text("Stav: ${statusText(p)}")
+                    InfoLine("Typ", eventTypeText(p))
+                    InfoLine("Zdroj", sourceText(p))
+                    InfoLine("Stav", statusText(p))
                     if (p.note.isNotBlank()) {
                         Text(p.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -175,8 +181,10 @@ fun PendingScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> U
             }
         }
 
+        SteelCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Historie", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TitleIcon(cz.kutil.dochazka.R.drawable.ic_schedule)
+            Text("Historie", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
             FilterChip(selected = onlyRejected, onClick = { onlyRejected = !onlyRejected }, label = { Text("Jen odmítnuté") })
         }
         if (history.isEmpty()) Text("Zatím žádné vyřízené události.", style = MaterialTheme.typography.bodySmall)
@@ -199,6 +207,7 @@ fun PendingScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> U
                 )
                 HorizontalDivider()
             }
+        }
         }
     }
 }

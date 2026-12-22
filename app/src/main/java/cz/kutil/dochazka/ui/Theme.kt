@@ -42,6 +42,12 @@ object Ind {
     /** Oranžový text na skleněné kartě. */
     val amberText = Color(0xFFFFC46B)
     val blue = Color(0xFF6DB3FF)
+    /** Hlavní barva ovládání: vodní modrá. Oranžová zůstává jen upozorněním a přesčasu. */
+    val aqua = Color(0xFF74C5FF)
+    /** Odpracovaný čas (hladina vody). */
+    val water = Color(0xFF45AAEE)
+    /** Nepřítomnosti: dovolená, nemoc, lékař. */
+    val absence = Color(0xFFBBA6FF)
     val blueDeep = Color(0xFF2B5F9E)
     /** Tlumené podbarvení ikon. */
     val tonal = Color(0x33689FD6)
@@ -60,10 +66,10 @@ object Ind {
 }
 
 private val Scheme = darkColorScheme(
-    primary = Ind.orange,
-    onPrimary = Ind.onOrange,
-    primaryContainer = Color(0xFF4A3305),
-    onPrimaryContainer = Color(0xFFFFE0B0),
+    primary = Ind.aqua,
+    onPrimary = Color(0xFF04213B),
+    primaryContainer = Color(0xFF123F66),
+    onPrimaryContainer = Color(0xFFD3ECFF),
     secondary = Ind.blueLight,
     onSecondary = Color(0xFF06203F),
     secondaryContainer = Ind.surfaceHi,

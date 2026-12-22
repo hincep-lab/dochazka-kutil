@@ -47,7 +47,14 @@ private fun levelColor(level: Level): Color = when (level) {
 private fun StatusRow(level: Level, title: String, detail: String, action: String? = null, onAction: (() -> Unit)? = null) {
     SteelCard(padding = 0.dp) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.padding(top = 4.dp).size(12.dp).clip(CircleShape).background(levelColor(level)))
+            TitleIcon(
+                when (level) {
+                    Level.OK -> cz.kutil.dochazka.R.drawable.ic_check_circle
+                    Level.WARN, Level.BAD -> cz.kutil.dochazka.R.drawable.ic_warning
+                    Level.OFF -> cz.kutil.dochazka.R.drawable.ic_more_horiz
+                },
+                levelColor(level),
+            )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, fontWeight = FontWeight.Bold)
                 Text(detail, style = MaterialTheme.typography.bodySmall)
@@ -83,20 +90,20 @@ fun DiagnosticsScreen(vm: MainViewModel, state: UiState) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (state.demo) {
-            Text("Je zapnutý demo režim. Údaje níže se týkají skutečného sledování, ne ukázkových dat.", color = MaterialTheme.colorScheme.tertiary)
-        }
         val allOk = tracking && zone != null && perm.trackingReady && perm.notifications && zoneOkAt > 0 && zoneError.first == 0L
-        Text(
-            when {
-                !tracking -> "Automatické sledování je vypnuté."
-                allOk -> "Sledování je v pořádku."
-                else -> "Sledování potřebuje tvou pozornost – viz červené a oranžové body."
-            },
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = if (!tracking) MaterialTheme.colorScheme.outline else if (allOk) Ind.greenLight else MaterialTheme.colorScheme.error,
-        )
+        SteelCard {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                TitleIcon(cz.kutil.dochazka.R.drawable.ic_gps_fixed, if (!tracking) Ind.textMuted else if (allOk) Ind.greenLight else Ind.redLight, size = 52.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        if (!tracking) "Automatické sledování je vypnuté" else if (allOk) "Sledování je v pořádku" else "Sledování potřebuje tvou pozornost",
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
+                    )
+                    if (tracking && !allOk) Text("Projdi červené a oranžové body níž.", style = MaterialTheme.typography.bodySmall, color = Ind.textDim)
+                    if (state.demo) Text("Je zapnutý demo režim. Údaje níže se týkají skutečného sledování, ne ukázkových dat.", style = MaterialTheme.typography.bodySmall, color = Ind.amberText)
+                }
+            }
+        }
 
         Text("Oprávnění a systém", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         StatusRow(

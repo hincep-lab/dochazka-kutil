@@ -132,7 +132,7 @@ fun MonthScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> Uni
                 MonthMetrics(month)
                 HoursChart(month)
                 val vacationDays = month.days.count { it.override == OverrideType.DOVOLENA }
-                if (vacationDays > 0) Text("Dovolená v tomto měsíci: ${cz.kutil.dochazka.core.Czech.days(vacationDays)}", fontSize = 13.sp, color = Ind.blue, fontWeight = FontWeight.SemiBold)
+                if (vacationDays > 0) Text("Dovolená v tomto měsíci: ${cz.kutil.dochazka.core.Czech.days(vacationDays)}", fontSize = 13.sp, color = Ind.absence, fontWeight = FontWeight.SemiBold)
                 if (month.openShifts > 0) {
                     Text("Pozor: neuzavřená směna (${month.openShifts}) není v součtu.", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                 }
@@ -239,7 +239,7 @@ private fun DayCard(onClick: () -> Unit, content: @Composable () -> Unit) {
     ) { content() }
 }
 
-/** Sloupcový graf měsíce: zelená = běžná doba, oranžová = přesčas. */
+/** Sloupcový graf měsíce: voda = běžná doba, oranžová = přesčas. */
 @Composable
 private fun HoursChart(month: MonthSummary) {
     if (month.totalMinutes <= 0) return
@@ -250,22 +250,14 @@ private fun HoursChart(month: MonthSummary) {
             val n = month.days.size
             val gap = 2.5.dp.toPx()
             val w = (size.width - gap * (n - 1)) / n
-            val r = CornerRadius(2.dp.toPx())
-            // čára osmi hodin
-            val y8 = size.height * (1f - 480f / top)
-            drawLine(Color.White.copy(alpha = 0.22f), Offset(0f, y8), Offset(size.width, y8), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)))
             month.days.forEachIndexed { i, d ->
                 val x = i * (w + gap)
-                val h = size.height * d.minutes / top
-                if (d.minutes <= 0) {
-                    val stub = 2.dp.toPx()
-                    drawRect(if (d.override != null) Ind.blue else Color.White.copy(alpha = 0.16f), Offset(x, size.height - stub), Size(w, stub))
-                } else {
-                    val over = size.height * d.overtimeMinutes / top
-                    drawRoundRect(Ind.green, Offset(x, size.height - h + over), Size(w, h - over), r)
-                    if (over > 0) drawRoundRect(Ind.orange, Offset(x, size.height - h), Size(w, over - 1.dp.toPx()), r)
-                }
+                waterTube(x, w, size.height * d.minutes / top, size.height * d.overtimeMinutes / top)
+                if (d.minutes <= 0 && d.override != null) drawRoundRect(Ind.absence, Offset(x, size.height - w), Size(w, w), CornerRadius(w / 2.2f))
             }
+            // čára osmi hodin přes trubice
+            val y8 = size.height * (1f - 480f / top)
+            if (y8 > 2f) drawLine(Color.White.copy(alpha = 0.55f), Offset(0f, y8), Offset(size.width, y8), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)))
         }
         Row(Modifier.fillMaxWidth()) {
             for (l in listOf("1.", "8.", "15.", "22.", "${month.days.size}.")) {
@@ -274,7 +266,7 @@ private fun HoursChart(month: MonthSummary) {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            StatusDot(Ind.green, size = 8.dp)
+            StatusDot(Ind.water, size = 8.dp)
             Text("  běžná doba", fontSize = 12.sp, color = Ind.textDim)
             StatusDot(Ind.orange, Modifier.padding(start = 14.dp), size = 8.dp)
             Text("  přesčas", fontSize = 12.sp, color = Ind.textDim)
@@ -288,8 +280,8 @@ private fun DayRow(d: DaySummary, unconfirmed: Boolean, onClick: () -> Unit) {
     val special = d.flags.isNotEmpty()
     val bar = when {
         unconfirmed -> Ind.orange
-        d.pieces.isNotEmpty() -> Ind.green
-        d.override != null -> Ind.blue
+        d.pieces.isNotEmpty() -> Ind.water
+        d.override != null -> Ind.absence
         else -> Color.White.copy(alpha = 0.14f)
     }
     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)) {
@@ -305,7 +297,8 @@ private fun DayRow(d: DaySummary, unconfirmed: Boolean, onClick: () -> Unit) {
                         Text(if (special) "Volno" else "Bez záznamu", fontSize = 14.sp, color = Ind.textMuted)
                     }
                     if (d.pieces.isNotEmpty()) Text(d.pieces.joinToString(",  ") { "${it.startText()}–${it.endText()}" }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ind.text)
-                    d.override?.let { Text(if (it == OverrideType.DOVOLENA) "Dovolená" else "${it.code} – ${it.label}", fontSize = 14.sp, color = Ind.blue, fontWeight = FontWeight.SemiBold) }
+                    if (d.pieces.isNotEmpty()) DayTimeline(d, Modifier.padding(top = 5.dp, end = 12.dp), height = 5.dp)
+                    d.override?.let { Text(if (it == OverrideType.DOVOLENA) "Dovolená" else "${it.code} – ${it.label}", fontSize = 14.sp, color = Ind.absence, fontWeight = FontWeight.SemiBold) }
                     if (d.workLabels.isNotEmpty()) {
                         Text(d.workLabels.joinToString(" · "), fontSize = 13.sp, color = Ind.amberText)
                     } else if (DayFlag.HOLIDAY in d.flags) {
@@ -352,9 +345,12 @@ fun DayDetailScreen(vm: MainViewModel, state: UiState, date: LocalDate, onBack: 
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetricTile(WorkCalc.formatHm(day.minutes), "odpracováno", Modifier.weight(1f))
-            MetricTile(WorkCalc.formatHm(day.overtimeMinutes), "přesčas po 15:30", Modifier.weight(1f), color = if (day.overtimeMinutes > 0) Ind.amberText else Ind.text)
+        SteelCard {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetricTile(WorkCalc.formatHm(day.minutes), "odpracováno", Modifier.weight(1f))
+                MetricTile(WorkCalc.formatHm(day.overtimeMinutes), "přesčas po 15:30", Modifier.weight(1f), color = if (day.overtimeMinutes > 0) Ind.amberText else Ind.text)
+            }
+            DayTimeline(day, Modifier.padding(top = 4.dp), height = 12.dp, labels = true)
         }
         day.holidayName?.let { Text("Státní svátek: $it", color = Ind.amberText) }
         if (day.workLabels.isNotEmpty()) Text(day.workLabels.joinToString(" · "), color = Ind.amberText, fontWeight = FontWeight.Bold)

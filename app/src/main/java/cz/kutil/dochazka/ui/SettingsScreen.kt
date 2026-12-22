@@ -429,9 +429,5 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
 
 @Composable
 private fun Check(ok: Boolean, label: String) {
-    Text(
-        (if (ok) "✓ " else "✗ ") + label,
-        color = if (ok) OkGreen else MaterialTheme.colorScheme.error,
-        fontWeight = FontWeight.Medium,
-    )
+    CheckLine(ok, label)
 }

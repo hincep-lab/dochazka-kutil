@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,11 +58,7 @@ fun parseCoordinates(text: String): Pair<Double, Double>? {
 
 @Composable
 private fun StatusLine(ok: Boolean, okText: String, missingText: String) {
-    Text(
-        (if (ok) "✓ " else "✗ ") + (if (ok) okText else missingText),
-        color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-        fontWeight = FontWeight.Medium,
-    )
+    CheckLine(ok, if (ok) okText else missingText)
 }
 
 /**
@@ -188,10 +185,17 @@ fun OnboardingScreen(vm: MainViewModel, state: UiState) {
             Modifier.safeDrawingPadding().padding(20.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Docházka Kutil", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            LinearProgressIndicator(progress = { (step + 1) / (lastStep + 1f) }, modifier = Modifier.fillMaxWidth())
-            Text("Krok ${step + 1} z ${lastStep + 1}", style = MaterialTheme.typography.labelLarge)
-
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(cz.kutil.dochazka.R.drawable.logo_kapka), null, Modifier.size(40.dp, 49.dp))
+                androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Docházka Kutil", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                    Text("Krok ${step + 1} z ${lastStep + 1}", style = MaterialTheme.typography.labelLarge, color = Ind.onBgDim)
+                }
+            }
+            StepPipe(step, lastStep + 1)
+            if (step == 0 || step == lastStep) KutilThumb(190.dp, Modifier.align(Alignment.CenterHorizontally))
+            GlassCard {
             when (step) {
                 0 -> {
                     Text("Vítej!", style = MaterialTheme.typography.titleLarge)
@@ -297,11 +301,27 @@ fun OnboardingScreen(vm: MainViewModel, state: UiState) {
                     }
                 }
             }
+            }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                if (step > 0) TextButton(onClick = { step-- }) { Text("Zpět") } else Text("")
-                if (step < lastStep) Button(onClick = { step++ }) { Text("Pokračovat") }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (step > 0) BigActionButton("Zpět", ActionKind.GLASS, Modifier.weight(1f), height = 52.dp) { step-- }
+                if (step < lastStep) BigActionButton("Pokračovat", ActionKind.ACCENT, Modifier.weight(1.6f), height = 52.dp) { step++ }
             }
         }
+    }
+}
+
+/** Postup průvodcem: skleněná trubička, která se krok za krokem plní vodou. */
+@Composable
+private fun StepPipe(step: Int, count: Int) {
+    val fill by androidx.compose.animation.core.animateFloatAsState((step + 1f) / count, androidx.compose.animation.core.tween(500), label = "krok")
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(10.dp)) {
+        val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+        drawRoundRect(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f), cornerRadius = r)
+        drawRoundRect(
+            androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(0xFF6CC6FA), androidx.compose.ui.graphics.Color(0xFF1F78BC))),
+            size = androidx.compose.ui.geometry.Size(size.width * fill, size.height), cornerRadius = r,
+        )
+        drawRoundRect(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.45f), androidx.compose.ui.geometry.Offset(size.height / 2, size.height * 0.2f), androidx.compose.ui.geometry.Size((size.width * fill - size.height).coerceAtLeast(0f), size.height * 0.14f), r)
     }
 }

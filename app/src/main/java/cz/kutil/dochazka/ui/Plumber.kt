@@ -206,19 +206,12 @@ internal fun DrawScope.drawWorkshop(e: Float, t: Float, water: WaterState, pipes
     drawLine(Color(0x5582B8F0), Offset(0f, floorY), Offset(w, floorY), strokeWidth = 1 * u)
 
     // vodorovná trubka podél stěny
-    val k = d / 64f
-    fun img(i: androidx.compose.ui.graphics.ImageBitmap, x: Float, y: Float, ww: Float, hh: Float) = drawImage(
-        i, srcOffset = androidx.compose.ui.unit.IntOffset.Zero, srcSize = androidx.compose.ui.unit.IntSize(i.width, i.height),
-        dstOffset = androidx.compose.ui.unit.IntOffset(x.toInt(), y.toInt()), dstSize = androidx.compose.ui.unit.IntSize(ww.toInt(), hh.toInt()),
-        filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
-    )
-    img(pipes.h, -2f, pipeY, w + 4f, d)
-    for (cx in listOf(w * 0.12f, w * 0.88f)) img(pipes.clampH, cx, pipeY + d / 2 - pipes.clampH.height * k / 2, pipes.clampH.width * k, pipes.clampH.height * k)
+    drawHPipe(pipes, -2f, w + 2f, pipeY, d)
+    for (cx in listOf(w * 0.14f, w * 0.90f)) drawClamp(pipes, cx, pipeY, d)
 
     if (scene == GagScene.TOILET) {
         // vpusť a záchod místo praskliny
-        drawOval(Color(0xFF0A111C), Offset(drainX + 10 * u - 22 * u, floorY - 3 * u), Size(44 * u, 9 * u))
-        drawOval(Color(0xFFB7C3D0), Offset(drainX + 10 * u - 24 * u, floorY - 4 * u), Size(48 * u, 11 * u), style = Stroke(2.5f * u))
+        sprite("vpust", Offset(drainX + 10 * u, floorY + 1.5f * u), u)
         drawToiletScene(e, t, floorY, pipeY, w, u, smoother)
         return
     }
@@ -237,12 +230,7 @@ internal fun DrawScope.drawWorkshop(e: Float, t: Float, water: WaterState, pipes
         val k2 = ease(seg(e, T.TAPE + 0.3f, T.FIXED))
         val tw = 22 * u * k2
         if (tw > 1) {
-            drawRect(Color(0xFF9AA0A8), Offset(crackX - tw / 2, pipeY - 1 * u), Size(tw, d + 2 * u))
-            for (i in 0 until 4) {
-                val xx = crackX - tw / 2 + tw * (i + 0.5f) / 4
-                drawLine(Color(0xFF6E747C), Offset(xx, pipeY), Offset(xx - 3 * u, pipeY + d), strokeWidth = 1 * u)
-            }
-            drawLine(Color.White.copy(alpha = 0.5f), Offset(crackX - tw / 2, pipeY + 4 * u), Offset(crackX + tw / 2, pipeY + 4 * u), strokeWidth = 1.5f * u)
+            drawTapePatch(crackX, pipeY - 1 * u, tw, d + 2 * u)
         }
     }
 
@@ -259,9 +247,7 @@ internal fun DrawScope.drawWorkshop(e: Float, t: Float, water: WaterState, pipes
     }
 
     // vpusť v podlaze
-    drawOval(Color(0xFF0A111C), Offset(drainX - 22 * u, floorY - 3 * u), Size(44 * u, 9 * u))
-    drawOval(Color(0xFFB7C3D0), Offset(drainX - 24 * u, floorY - 4 * u), Size(48 * u, 11 * u), style = Stroke(2.5f * u))
-    for (i in -2..2) drawLine(Color(0xFF55606C), Offset(drainX + i * 7 * u, floorY - 2 * u), Offset(drainX + i * 7 * u, floorY + 5 * u), strokeWidth = 1.5f * u)
+    sprite("vpust", Offset(drainX, floorY + 1.5f * u), u)
 
     // proud vody z trubky
     if (spray > 0f) drawSpray(Offset(crackX, pipeY + d * 0.6f), spray, t, floorY, u)

@@ -30,20 +30,44 @@ private const val PIf = PI.toFloat()
 // pomocné kreslení
 // ---------------------------------------------------------------------------------------------
 
+/** Vodorovná trubka o průměru [d] s horní hranou v [y] (obrázek má 2,5násobek kvůli stínu). */
 internal fun DrawScope.drawHPipe(pipes: PipeImages, x0: Float, x1: Float, y: Float, d: Float) {
     drawImage(
         pipes.h, IntOffset.Zero, IntSize(pipes.h.width, pipes.h.height),
-        IntOffset(x0.toInt(), y.toInt()), IntSize((x1 - x0).toInt().coerceAtLeast(1), d.toInt()),
+        IntOffset(x0.toInt(), (y - 0.75f * d).toInt()), IntSize((x1 - x0).toInt().coerceAtLeast(1), (2.5f * d).toInt()),
     )
 }
 
-private fun DrawScope.drawClamp(pipes: PipeImages, cx: Float, y: Float, d: Float) {
-    val k = d / 64f
+/** Mosazné šroubení na trubce, střed v [cx]. */
+internal fun DrawScope.drawClamp(pipes: PipeImages, cx: Float, y: Float, d: Float) {
+    val k = d / 96f
     drawImage(
-        pipes.clampH, IntOffset.Zero, IntSize(pipes.clampH.width, pipes.clampH.height),
-        IntOffset((cx - pipes.clampH.width * k / 2).toInt(), (y + d / 2 - pipes.clampH.height * k / 2).toInt()),
-        IntSize((pipes.clampH.width * k).toInt(), (pipes.clampH.height * k).toInt()),
+        pipes.joint, IntOffset.Zero, IntSize(pipes.joint.width, pipes.joint.height),
+        IntOffset((cx - pipes.joint.width * k / 2).toInt(), (y - 0.75f * d).toInt()),
+        IntSize((pipes.joint.width * k).toInt(), (2.5f * d).toInt()),
     )
+}
+
+/** Navinutá páska; [rx], [ry] = poloosy (nafouklá i těsně omotaná). */
+internal fun DrawScope.drawTapeWrap(c: Offset, rx: Float, ry: Float) {
+    val i = KutilArt["balon"] ?: return
+    val w = rx * 47f / 38f; val h = ry * 33f / 29f
+    drawImage(i, IntOffset.Zero, IntSize(i.width, i.height), IntOffset((c.x - w).toInt(), (c.y - h).toInt()), IntSize((2 * w).toInt().coerceAtLeast(1), (2 * h).toInt().coerceAtLeast(1)))
+}
+
+/** Kus omotané pásky na rovné trubce. */
+internal fun DrawScope.drawTapePatch(cx: Float, y: Float, w: Float, h: Float) {
+    val i = KutilArt["balon"] ?: return
+    if (w < 1f) return
+    val sw = (i.width * 0.34f).toInt()
+    drawImage(i, IntOffset((i.width - sw) / 2, (i.height * 0.07f).toInt()), IntSize(sw, (i.height * 0.86f).toInt()), IntOffset((cx - w / 2).toInt(), y.toInt()), IntSize(w.toInt().coerceAtLeast(1), h.toInt()))
+}
+
+/** Závit ocelové spirály: tmavý spodek, kov a lesk. */
+private fun DrawScope.steelLoop(l: Float, t: Float, w: Float, h: Float, u: Float) {
+    drawOval(Color(0xFF111B28), Offset(l, t + 0.5f * u), Size(w, h), style = Stroke(3.4f * u))
+    drawOval(Brush.horizontalGradient(listOf(Color(0xFF6F7F92), Color(0xFFE8EFF6), Color(0xFF8A99AB), Color(0xFF56677B)), startX = l, endX = l + w), Offset(l, t), Size(w, h), style = Stroke(2.4f * u))
+    drawArc(Color.White.copy(alpha = 0.75f), 20f, 110f, false, Offset(l, t - 0.4f * u), Size(w, h), style = Stroke(0.7f * u))
 }
 
 private fun bez(a: Offset, c: Offset, b: Offset, q: Float): Offset {
@@ -179,14 +203,7 @@ internal fun DrawScope.actTape(e: Float, t: Float, floorY: Float, u: Float, fade
             val tw = 6 * u + 18 * u * sg(e, 3f, 7f)
             val rb = d / 2 + 30 * u * ez(sg(e, 6.2f, 10.3f)) + if (e > 8.6f) 1.4f * u * sin(t * 25f) else 0f
             val rx = max(tw / 2, rb * 1.3f)
-            drawOval(Outline, Offset(c.x - rx - 1.5f * u, c.y - rb - 1.5f * u), Size(rx * 2 + 3 * u, rb * 2 + 3 * u))
-            drawOval(Brush.radialGradient(listOf(Color(0xFFE6EAEE), Color(0xFF9AA0A8), Color(0xFF6E757E)), center = Offset(c.x - rx * 0.3f, c.y - rb * 0.4f), radius = rx * 1.4f), Offset(c.x - rx, c.y - rb), Size(rx * 2, rb * 2))
-            // pruhy pásky
-            for (i in -2..2) {
-                val x = c.x + i * rx * 0.35f
-                drawLine(Color(0x55303A46), Offset(x, c.y - rb * 0.95f * sqrt1(1f - (i * 0.35f) * (i * 0.35f))), Offset(x + 2 * u, c.y + rb * 0.95f * sqrt1(1f - (i * 0.35f) * (i * 0.35f))), strokeWidth = 1.2f * u)
-            }
-            drawCircle(Color.White.copy(alpha = 0.5f), rb * 0.18f, Offset(c.x - rx * 0.45f, c.y - rb * 0.45f))
+            drawTapeWrap(c, rx, rb)
         }
         if (popped) {
             // cáry pásky a výbuch kapek
@@ -194,7 +211,7 @@ internal fun DrawScope.actTape(e: Float, t: Float, floorY: Float, u: Float, fade
             val q = sg(e, 10.4f, 11.3f)
             if (q < 1f) for (i in 0 until 16) {
                 val a = i / 16f * 2 * PIf
-                drawCircle(Color(0xCCBFE6FF).copy(alpha = 1f - q), (2.4f - q) * u, Offset(c.x + cos(a) * 70 * u * q, c.y + sin(a) * 45 * u * q + 40 * u * q * q))
+                bead(Offset(c.x + cos(a) * 70 * u * q, c.y + sin(a) * 45 * u * q + 40 * u * q * q), (2.4f - q) * u, 1f - q)
             }
         }
     }
@@ -340,16 +357,26 @@ internal fun DrawScope.actFlood(e: Float, t: Float, floorY: Float, u: Float, fad
         val wave = Path().apply {
             moveTo(0f, floorY + 6 * u)
             var x = 0f
-            while (x <= w) { lineTo(x, surf + 2.5f * u * sin(x / (40 * u) + t * 2.2f)); x += 8 * u }
+            while (x <= w) { lineTo(x, surf + 2.5f * u * (sin(x / (40 * u) + t * 2.2f) + 0.35f * sin(x / (17 * u) - t * 3.52f))); x += 6 * u }
             lineTo(w, floorY + 6 * u); close()
         }
-        drawPath(wave, Brush.verticalGradient(listOf(Color(0x7754B6FF), Color(0xAA1C5FA8)), startY = surf, endY = floorY))
-        val crest = Path().apply {
+        // vzdálenější hladina za Kutilem, pak objem s prosvětleným vrškem a paprsky
+        fun edge(dy: Float, amp: Float, sp: Float, ph: Float) = Path().apply {
             var x = 0f
-            moveTo(0f, surf + 2.5f * u * sin(t * 2.2f))
-            while (x <= w) { lineTo(x, surf + 2.5f * u * sin(x / (40 * u) + t * 2.2f)); x += 8 * u }
+            moveTo(0f, surf + dy + amp * u * sin(t * sp + ph))
+            while (x <= w) { x += 6 * u; lineTo(x, surf + dy + amp * u * (sin(x / (40 * u) + t * sp + ph) + 0.35f * sin(x / (17 * u) - t * sp * 1.6f))) }
         }
-        drawPath(crest, Color.White.copy(alpha = 0.6f), style = Stroke(1.5f * u))
+        val far = edge(-6 * u, 1.6f, 1.7f, 2f).apply { lineTo(w, floorY + 6 * u); lineTo(0f, floorY + 6 * u); close() }
+        drawPath(far, Brush.verticalGradient(listOf(Color(0x558FD0F5), Color(0x33206AA8), Color(0x000A2A4C)), startY = surf - 7 * u, endY = surf + 14 * u))
+        drawPath(wave, Brush.verticalGradient(0f to Color(0x993F9AD6), 0.25f to Color(0x99205F98), 1f to Color(0xD9082444), startY = surf, endY = floorY + 6 * u))
+        for (i in 0 until 6) {
+            val x = w * ((i * 0.19f + 0.02f * sin(t * 0.7f + i)) % 1f)
+            val ray = Path().apply { moveTo(x, surf + 3 * u); lineTo(x + 12 * u, surf + 3 * u); lineTo(x + 34 * u, floorY + 6 * u); lineTo(x + 12 * u, floorY + 6 * u); close() }
+            drawPath(ray, Brush.verticalGradient(listOf(Color(0x33BFE8FF), Color.Transparent), startY = surf, endY = floorY))
+        }
+        val crest = edge(0f, 2.5f, 2.2f, 0f)
+        drawPath(crest, Color(0x668FD4FF), style = Stroke(4f * u))
+        drawPath(crest, Color.White.copy(alpha = 0.85f), style = Stroke(1.1f * u))
         if (e > 10.2f) {
             val c = Offset(w * 0.5f, surf + 3 * u)
             for (j in 0 until 3) rotate(t * 200f + j * 120f, c) {
@@ -458,7 +485,6 @@ internal fun DrawScope.actSpiral(e: Float, t: Float, floorY: Float, u: Float, fa
     }
     // spirála: do odpadu, pak se vrátí a omotá Kutila
     val start = drum + Offset(shake + 14 * u, -6 * u)
-    val coil = Color(0xFF9AA4B0)
     when {
         e in 3.8f..6.4f -> {
             val q = sg(e, 3.8f, 5f)
@@ -479,15 +505,13 @@ internal fun DrawScope.actSpiral(e: Float, t: Float, floorY: Float, u: Float, fa
         val n = (1 + 4 * sg(e, 7.4f, 8.6f)).toInt()
         for (i in 0 until n) {
             val y = floorY - 26 * u - i * 8 * u - p.lift
-            drawOval(Outline, Offset(p.x - 18 * u, y - 4 * u), Size(36 * u, 8 * u), style = Stroke(4 * u))
-            drawOval(coil, Offset(p.x - 18 * u, y - 4 * u), Size(36 * u, 8 * u), style = Stroke(2.4f * u))
+            steelLoop(p.x - 18 * u, y - 4 * u, 36 * u, 8 * u, u)
         }
     }
     // spadlé smyčky na podlaze
     if (e >= 11.6f) for (i in 0 until 4) {
         val cx = standX + 6 * u + i * 5 * u
-        drawOval(Outline, Offset(cx - 22 * u, floorY - 5 * u - i * 2 * u), Size(44 * u, 8 * u), style = Stroke(3.6f * u))
-        drawOval(coil, Offset(cx - 22 * u, floorY - 5 * u - i * 2 * u), Size(44 * u, 8 * u), style = Stroke(2.2f * u))
+        steelLoop(cx - 22 * u, floorY - 5 * u - i * 2 * u, 44 * u, 8 * u, u)
     }
 }
 
@@ -507,8 +531,10 @@ private fun DrawScope.drawSpring(a: Offset, b: Offset, u: Float, t: Float, wiggl
         val y = a.y + dyv * q + ny * off
         if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
     }
-    drawPath(path, Outline, style = Stroke(3.4f * u, cap = StrokeCap.Round))
-    drawPath(path, Color(0xFFB9C4CF), style = Stroke(1.8f * u, cap = StrokeCap.Round))
+    drawPath(path, Color(0xFF111B28), style = Stroke(3.2f * u, cap = StrokeCap.Round))
+    drawPath(path, Color(0xFF8D9DB0), style = Stroke(2.2f * u, cap = StrokeCap.Round))
+    path.translate(Offset(-0.45f * u, -0.5f * u))
+    drawPath(path, Color(0xFFF1F6FB), style = Stroke(0.8f * u, cap = StrokeCap.Round))
 }
 
 private fun poseSpiral(e: Float, t: Float, standX: Float, w: Float, u: Float): Pose = when {

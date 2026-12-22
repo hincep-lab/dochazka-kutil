@@ -80,109 +80,15 @@ import cz.kutil.dochazka.R
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-// =============================================================================================
-// Kovové prvky jsou předrenderované obrázky (chrom, mosaz, měď, litina) – viz tools/render_assets.py.
-// Tady se jen skládají do rámů a dekorací v potřebné velikosti.
-// =============================================================================================
-
-/** Průměr trubky na obrazovce. Obrázky jsou kreslené pro průměr 64 px. */
-val PipeD: Dp = 22.dp
-private const val SRC_D = 64f
-
-class PipeImages(
-    val h: ImageBitmap,
-    val v: ImageBitmap,
-    val tl: ImageBitmap,
-    val tr: ImageBitmap,
-    val bl: ImageBitmap,
-    val br: ImageBitmap,
-    val clampH: ImageBitmap,
-    val clampV: ImageBitmap,
-    val copper: ImageBitmap,
-    val valve: ImageBitmap,
-)
+/** Chromové trubky pro Kutilovy scénky – stejné díly jako potrubní okruh (tools/render3d/ramecek.py). */
+class PipeImages(val h: ImageBitmap, val v: ImageBitmap, val joint: ImageBitmap)
 
 @Composable
 fun rememberPipeImages(): PipeImages {
-    val h = ImageBitmap.imageResource(R.drawable.pipe_h)
-    val v = ImageBitmap.imageResource(R.drawable.pipe_v)
-    val tl = ImageBitmap.imageResource(R.drawable.pipe_elbow_tl)
-    val tr = ImageBitmap.imageResource(R.drawable.pipe_elbow_tr)
-    val bl = ImageBitmap.imageResource(R.drawable.pipe_elbow_bl)
-    val br = ImageBitmap.imageResource(R.drawable.pipe_elbow_br)
-    val ch = ImageBitmap.imageResource(R.drawable.pipe_clamp_h)
-    val cv = ImageBitmap.imageResource(R.drawable.pipe_clamp_v)
-    val cu = ImageBitmap.imageResource(R.drawable.pipe_copper_h)
-    val va = ImageBitmap.imageResource(R.drawable.pipe_valve)
-    return remember(h, v, tl, tr, bl, br, ch, cv, cu, va) { PipeImages(h, v, tl, tr, bl, br, ch, cv, cu, va) }
-}
-
-private fun DrawScope.img(image: ImageBitmap, x: Float, y: Float, w: Float, h: Float) {
-    if (w <= 0f || h <= 0f) return
-    drawImage(
-        image,
-        srcOffset = IntOffset.Zero,
-        srcSize = IntSize(image.width, image.height),
-        dstOffset = IntOffset(x.roundToInt(), y.roundToInt()),
-        dstSize = IntSize(w.roundToInt(), h.roundToInt()),
-        filterQuality = FilterQuality.High,
-    )
-}
-
-/** Uzavřený rám z chromových trubek s koleny v rozích, objímkami a případně šoupátkem nahoře. */
-fun DrawScope.drawPipeFrame(p: PipeImages, r: Rect, d: Float, valve: Boolean, valveAt: Float = 0.24f) {
-    val k = d / SRC_D
-    val s = p.tl.width * k
-    // rovné úseky (kreslí se jako první, kolena je překryjí)
-    img(p.h, r.left + s - 1, r.top, r.width - 2 * s + 2, d)
-    img(p.h, r.left + s - 1, r.bottom - d, r.width - 2 * s + 2, d)
-    img(p.v, r.left, r.top + s - 1, d, r.height - 2 * s + 2)
-    img(p.v, r.right - d, r.top + s - 1, d, r.height - 2 * s + 2)
-    img(p.tl, r.left, r.top, s, s)
-    img(p.tr, r.right - s, r.top, s, s)
-    img(p.bl, r.left, r.bottom - s, s, s)
-    img(p.br, r.right - s, r.bottom - s, s, s)
-    // objímky
-    val cw = p.clampH.width * k
-    val chh = p.clampH.height * k
-    val xs = listOf(r.left + s + d * 0.3f, r.right - s - d * 0.3f - cw)
-    for (x in xs) {
-        img(p.clampH, x, r.top + d / 2 - chh / 2, cw, chh)
-        img(p.clampH, x, r.bottom - d / 2 - chh / 2, cw, chh)
-    }
-    if (r.width > 600f) img(p.clampH, r.left + r.width * 0.66f, r.top + d / 2 - chh / 2, cw, chh)
-    val vw = p.clampV.width * k
-    val vh = p.clampV.height * k
-    if (r.height > 2 * s + 3 * vh) {
-        for (y in listOf(r.top + s + d * 0.3f, r.bottom - s - d * 0.3f - vh)) {
-            img(p.clampV, r.left + d / 2 - vw / 2, y, vw, vh)
-            img(p.clampV, r.right - d / 2 - vw / 2, y, vw, vh)
-        }
-    }
-    if (valve) {
-        val w = p.valve.width * k * 1.25f
-        val h = p.valve.height * k * 1.25f
-        // spodek hlavy ventilu (cca 150/168 výšky obrázku) sedí na ose trubky
-        img(p.valve, r.left + r.width * valveAt - w / 2, r.top + d / 2 - h * 0.9f, w, h)
-    }
-}
-
-/** Výška, o kterou šoupátko přesahuje rám nahoru. */
-val ValveOverhang: Dp = 58.dp
-
-@Composable
-fun PipeFrame(modifier: Modifier = Modifier, valve: Boolean = true, content: @Composable BoxScope.() -> Unit) {
-    val pipes = rememberPipeImages()
-    Box(
-        modifier
-            .padding(top = if (valve) ValveOverhang else 0.dp)
-            .drawWithContent {
-                drawContent()
-                drawPipeFrame(pipes, Rect(0f, 0f, size.width, size.height), PipeD.toPx(), valve)
-            }
-            .padding(PipeD / 2 + 3.dp),
-        content = content,
-    )
+    val h = ImageBitmap.imageResource(R.drawable.f_rovna_h)
+    val v = ImageBitmap.imageResource(R.drawable.f_rovna_v)
+    val j = ImageBitmap.imageResource(R.drawable.f_spojka_h)
+    return remember(h, v, j) { PipeImages(h, v, j) }
 }
 
 // =============================================================================================
@@ -199,38 +105,6 @@ fun WetBackground(modifier: Modifier = Modifier) {
         alignment = Alignment.TopCenter,
         modifier = modifier.fillMaxSize(),
     )
-}
-
-/** Kanálová vpusť s přívodní trubkou – zakončení hlavní obrazovky. */
-@Composable
-fun DrainFooter(modifier: Modifier = Modifier) {
-    val pipes = rememberPipeImages()
-    Box(modifier.fillMaxWidth().height(118.dp)) {
-        Image(
-            painterResource(R.drawable.drain_grate),
-            contentDescription = null,
-            modifier = Modifier.align(Alignment.Center).size(108.dp),
-        )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .drawWithContent {
-                    val d = PipeD.toPx()
-                    val k = d / SRC_D
-                    val s = pipes.tl.width * k
-                    val y = size.height * 0.30f
-                    val x0 = size.width * 0.74f
-                    // trubka přichází zprava, ohne se dolů a končí měděnou spojkou
-                    img(pipes.h, x0 + s - 1, y, size.width - x0 - s + 2, d)
-                    img(pipes.tl, x0, y, s, s)
-                    img(pipes.v, x0, y + s - 1, d, size.height * 0.30f)
-                    img(pipes.copper, x0 + s + d * 0.6f, y - d * 0.06f, d * 1.5f, d * 1.12f)
-                    // vlevo krátký kus ze stěny
-                    img(pipes.h, -2f, size.height * 0.62f, size.width * 0.16f, d)
-                    img(pipes.clampV, size.width * 0.16f - pipes.clampV.width * k * 0.5f, size.height * 0.62f - d * 0.2f, pipes.clampV.width * k, d * 1.4f)
-                },
-        )
-    }
 }
 
 // =============================================================================================
@@ -253,66 +127,51 @@ fun SteelCard(
 fun MetalCard(modifier: Modifier = Modifier, padding: Dp = 14.dp, content: @Composable ColumnScope.() -> Unit) =
     SteelCard(modifier, padding, content = content)
 
+/** Ikona nadpisu v zaobleném podkladu – stejná na všech obrazovkách. */
 @Composable
-fun SectionTitle(text: String, icon: ImageVector? = null, @DrawableRes iconRes: Int? = null, trailing: (@Composable () -> Unit)? = null) {
+fun TitleIcon(@DrawableRes iconRes: Int, tint: Color = Ind.blueLight, size: Dp = 34.dp) {
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(size * 0.33f))
+            .background(Brush.linearGradient(listOf(tint.copy(alpha = 0.26f), tint.copy(alpha = 0.10f))))
+            .border(1.dp, tint.copy(alpha = 0.18f), RoundedCornerShape(size * 0.33f)),
+        contentAlignment = Alignment.Center,
+    ) { Icon(painterResource(iconRes), null, tint = tint, modifier = Modifier.size(size * 0.56f)) }
+}
+
+/** Řádek se stavem: zelená fajfka, nebo červené upozornění. */
+@Composable
+fun CheckLine(ok: Boolean, text: String, modifier: Modifier = Modifier) {
+    val c = if (ok) Ind.greenLight else Ind.redLight
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(if (ok) R.drawable.ic_check_circle else R.drawable.ic_warning), contentDescription = if (ok) "V pořádku" else "Chybí", tint = c, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(text, fontSize = 14.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = if (ok) Ind.text else c)
+    }
+}
+
+/** Popisek a hodnota pod sebou v jednom řádku karty. */
+@Composable
+fun InfoLine(label: String, value: String, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Text(label, fontSize = 14.sp, lineHeight = 19.sp, color = Ind.textMuted, modifier = Modifier.width(64.dp))
+        Text(value, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, color = Ind.text, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+fun SectionTitle(text: String, icon: ImageVector? = null, @DrawableRes iconRes: Int? = null, tint: Color = Ind.blueLight, trailing: (@Composable () -> Unit)? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         when {
-            iconRes != null -> Icon(painterResource(iconRes), null, tint = Ind.orange, modifier = Modifier.size(22.dp))
-            icon != null -> Icon(icon, null, tint = Ind.orange, modifier = Modifier.size(22.dp))
+            iconRes != null -> TitleIcon(iconRes, tint)
+            icon != null -> Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
         }
-        if (icon != null || iconRes != null) Spacer(Modifier.width(8.dp))
+        if (icon != null || iconRes != null) Spacer(Modifier.width(10.dp))
         Text(text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.1.sp, color = LocalContentColor.current, modifier = Modifier.weight(1f), maxLines = 2)
         trailing?.invoke()
     }
 }
 
-// =============================================================================================
-// Stavový panel (zelený / oranžový / modrý) – sedí uvnitř trubkového rámu
-// =============================================================================================
-
-enum class PanelTone { WORKING, PENDING, IDLE }
-
-private fun toneColors(t: PanelTone): List<Color> = when (t) {
-    PanelTone.WORKING -> listOf(Color(0xFF5CC250), Color(0xFF2F922F), Color(0xFF1B6720), Color(0xFFB4F59A))
-    PanelTone.PENDING -> listOf(Color(0xFFF7B04A), Color(0xFFDB821B), Color(0xFFA65606), Color(0xFFFFD99A))
-    PanelTone.IDLE -> listOf(Color(0xFF4774A6), Color(0xFF2A4C76), Color(0xFF183254), Color(0xFF9CC2EE))
-}
-
 val PanelText = TextStyle(fontFamily = Manrope, fontFeatureSettings = "tnum", shadow = Shadow(Color(0x99000000), androidx.compose.ui.geometry.Offset(0f, 2f), 4f))
-
-@Composable
-fun StatusPanel(tone: PanelTone, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val c = toneColors(tone)
-    val anim = tween<Color>(500)
-    val top by animateColorAsState(c[0], anim, label = "top")
-    val mid by animateColorAsState(c[1], anim, label = "mid")
-    val bot by animateColorAsState(c[2], anim, label = "bot")
-    val rim by animateColorAsState(c[3], anim, label = "rim")
-    val shape = RoundedCornerShape(15.dp)
-    PipeFrame(modifier.fillMaxWidth()) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(Brush.verticalGradient(listOf(top, mid, bot)))
-                .border(2.5.dp, rim, shape),
-        ) {
-            Image(
-                painterResource(R.drawable.drops_overlay), null,
-                contentScale = ContentScale.Crop, alignment = Alignment.TopEnd,
-                modifier = Modifier.matchParentSize(),
-            )
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.20f), 0.45f to Color.Transparent)))
-            CompositionLocalProvider(LocalContentColor provides Color.White) {
-                Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    content = content,
-                )
-            }
-        }
-    }
-}
 
 // =============================================================================================
 // Lesklá tlačítka
@@ -325,7 +184,7 @@ private class BtnStyle(val from: Color, val to: Color, val glow: Color, val text
 private fun btn(kind: ActionKind) = when (kind) {
     ActionKind.GO -> BtnStyle(Color(0xFF23A26C), Color(0xFF126B46), Color(0xFF0B3D29), Color.White)
     ActionKind.STOP -> BtnStyle(Color(0xFFD5493F), Color(0xFF96222A), Color(0xFF4A0F14), Color.White)
-    ActionKind.ACCENT -> BtnStyle(Color(0xFFF2B04C), Color(0xFFD08322), Color(0xFF4A2D08), Color(0xFF1F1200))
+    ActionKind.ACCENT -> BtnStyle(Color(0xFF3FA2EC), Color(0xFF1C62B0), Color(0xFF0A2A4F), Color.White)
     ActionKind.GLASS -> BtnStyle(Color(0x33FFFFFF), Color(0x1FFFFFFF), Color.Transparent, Color.White)
     ActionKind.METAL -> BtnStyle(Color(0xFFF4F7FB), Color(0xFFE4EAF2), Color.Transparent, Color(0xFF0E2547))
 }

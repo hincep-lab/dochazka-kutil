@@ -33,6 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -117,8 +120,8 @@ fun CalendarScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> 
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 4.dp)) {
-                Legend(Ind.green, "práce")
-                Legend(Ind.blue, "nepřítomnost")
+                Legend(Ind.water, "práce")
+                Legend(Ind.absence, "nepřítomnost")
                 Legend(Ind.orange, "ke kontrole")
             }
         }
@@ -130,16 +133,17 @@ fun CalendarScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> 
                 Text("${WorkCalc.formatHm(d.minutes)} h", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ind.text)
             }
             d.holidayName?.let { Text("Státní svátek: $it", color = Ind.amberText, fontSize = 13.sp) }
-            d.override?.let { Text(if (it == OverrideType.DOVOLENA) "Dovolená" else "${it.code} – ${it.label}", color = Ind.blue, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+            d.override?.let { Text(if (it == OverrideType.DOVOLENA) "Dovolená" else "${it.code} – ${it.label}", color = Ind.absence, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
             if (d.pieces.isEmpty() && d.override == null) {
                 Text(
                     if (DayFlag.SATURDAY in d.flags || DayFlag.SUNDAY in d.flags || DayFlag.HOLIDAY in d.flags) "Volno." else "Žádný pracovní záznam.",
                     color = Ind.textDim, fontSize = 14.sp,
                 )
             }
+            if (d.pieces.isNotEmpty()) DayTimeline(d, height = 10.dp, labels = true)
             for (p in d.pieces) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatusDot(Ind.green, size = 9.dp)
+                    StatusDot(Ind.water, size = 9.dp)
                     Spacer(Modifier.size(10.dp))
                     Text("${p.startText()} – ${p.endText()}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ind.text, modifier = Modifier.weight(1f))
                     Text("${WorkCalc.formatHm(p.minutes)} h", fontSize = 15.sp, color = Ind.textDim)
@@ -182,20 +186,13 @@ private fun DayCell(d: DaySummary, isToday: Boolean, isSelected: Boolean, attent
     val weekendOrHoliday = d.flags.isNotEmpty()
     val dot = when {
         attention -> Ind.orange
-        d.pieces.isNotEmpty() -> Ind.green
-        d.override != null -> Ind.blue
+        d.pieces.isNotEmpty() -> Ind.water
+        d.override != null -> Ind.absence
         else -> null
     }
-    val bg = when {
-        isSelected -> Ind.orange
-        isToday -> Ind.blueDeep
-        d.pieces.isNotEmpty() -> Ind.green.copy(alpha = 0.16f)
-        d.override != null -> Ind.blue.copy(alpha = 0.18f)
-        else -> Color.White.copy(alpha = 0.05f)
-    }
     val fg = when {
-        isSelected -> Ind.onOrange
-        isToday -> Color.White
+        isToday -> Color(0xFF06223C)
+        d.pieces.isNotEmpty() -> Color.White
         weekendOrHoliday -> Ind.redLight
         else -> Ind.text
     }
@@ -205,24 +202,30 @@ private fun DayCell(d: DaySummary, isToday: Boolean, isSelected: Boolean, attent
         d.holidayName != null -> "svátek"
         else -> "bez záznamu"
     }
+    val shape = RoundedCornerShape(13.dp)
     Box(
         modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp))
-            .background(bg)
-            .border(1.dp, if (d.pieces.isNotEmpty() && !isSelected && !isToday) Ind.green.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.09f), RoundedCornerShape(12.dp))
+            .clip(shape)
+            .background(if (d.override != null && d.pieces.isEmpty()) Ind.absence.copy(alpha = 0.20f) else Color.White.copy(alpha = if (weekendOrHoliday) 0.035f else 0.065f))
+            // odpracovaný čas = voda; osm hodin naplní den po okraj
+            .drawBehind { if (d.minutes > 0) waterFill(Rect(Offset.Zero, size), d.minutes / 480f, seed = d.date.dayOfMonth * 1.7f, strong = isSelected) }
+            .border(if (isSelected) 2.dp else 1.dp, if (isSelected) Color.White else if (attention) Ind.orange else if (d.minutes > 0) Color(0x667CCBFF) else Color.White.copy(alpha = 0.08f), shape)
             .clickable(onClick = onClick)
             .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(d.date.dayOfMonth.toString(), fontSize = shrink(16f), lineHeight = shrink(19f), fontWeight = FontWeight.Bold, color = fg)
+            // dnešek má číslo v bílém kolečku
+            Box(Modifier.then(if (isToday) Modifier.clip(CircleShape).background(Color.White).padding(horizontal = 6.dp) else Modifier)) {
+                Text(d.date.dayOfMonth.toString(), fontSize = shrink(16f), lineHeight = shrink(19f), fontWeight = FontWeight.ExtraBold, color = fg)
+            }
             if (d.minutes > 0 && !attention) {
                 Text(
-                    WorkCalc.formatHm(d.minutes), fontSize = shrink(10.5f), lineHeight = shrink(13f), fontWeight = FontWeight.SemiBold, maxLines = 1,
-                    color = if (isSelected) Ind.onOrange else if (isToday) Color.White else Ind.greenLight,
+                    WorkCalc.formatHm(d.minutes), fontSize = shrink(10.5f), lineHeight = shrink(13f), fontWeight = FontWeight.Bold, maxLines = 1,
+                    color = if (d.overtimeMinutes > 0) Ind.amberText else Color(0xFFD9F0FF),
                 )
-            } else Box(Modifier.padding(top = 3.dp).size(6.dp).clip(CircleShape).background(if (dot == null) Color.Transparent else if (isSelected) Ind.onOrange else dot))
+            } else Box(Modifier.padding(top = 3.dp).size(6.dp).clip(CircleShape).background(dot ?: Color.Transparent))
         }
     }
 }

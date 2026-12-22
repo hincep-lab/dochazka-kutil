@@ -282,7 +282,8 @@ private fun IndTopBar(title: String, subtitle: String, onBack: (() -> Unit)?, tr
             .background(Brush.verticalGradient(listOf(Color(0xE60B1A30), Color(0x990B1A30), Color.Transparent)))
             .statusBarsPadding(),
     ) {
-        Row(Modifier.fillMaxWidth().padding(start = if (onBack != null) 4.dp else 20.dp, end = 16.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column {
+        Row(Modifier.fillMaxWidth().padding(start = if (onBack != null) 4.dp else 20.dp, end = 16.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zpět", tint = Ind.onBg)
@@ -293,6 +294,8 @@ private fun IndTopBar(title: String, subtitle: String, onBack: (() -> Unit)?, tr
                 Text(subtitle, fontSize = 13.sp, color = Ind.onBgDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             trailing()
+        }
+        ChromeRule()
         }
     }
 }
@@ -322,17 +325,18 @@ private fun IndBottomBar(selected: Tab?, pendingCount: Int, onSelect: (Tab) -> U
                     Tab.SETTINGS -> AppIcons.MORE
                 }
                 val shape = RoundedCornerShape(22.dp)
-                val bg by androidx.compose.animation.animateColorAsState(if (sel) Ind.tonal else Color.Transparent, label = "tabBg")
+                val bg by androidx.compose.animation.animateColorAsState(if (sel) Color(0xFF2F8FDC) else Color(0x002F8FDC), label = "tabBg")
                 Column(
                     Modifier
                         .weight(1f)
                         .clip(shape)
-                        .background(bg)
+                        .background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = bg.alpha * 0.62f))))
+                        .border(1.dp, Color.White.copy(alpha = 0.22f * bg.alpha), shape)
                         .clickable { onSelect(t) }
                         .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    val tint = if (sel) Color(0xFFD6E8FF) else Color(0xFF9DB0C8)
+                    val tint = if (sel) Color.White else Color(0xFF9DB0C8)
                     if (t == Tab.PENDING && pendingCount > 0) {
                         BadgedBox(badge = { Badge(containerColor = Ind.red, contentColor = Color.White) { Text(pendingCount.toString()) } }) {
                             Icon(painterResource(icon), contentDescription = t.label, tint = tint, modifier = Modifier.size(24.dp))

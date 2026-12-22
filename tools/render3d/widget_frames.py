@@ -54,12 +54,12 @@ first = order[0][0]
 if first: k = it[-1]; it[-1] = (k[0], k[1] - first); it.insert(0, (k[0], first))
 assert sum(m for _, m in it) == 3400, sum(m for _, m in it)
 alist('widget_ripple', it)
-# 3) proud a jeho dopad
+# 3) sprcha a její dopad (ve widgetu zúžené na 74 %: růžice má na šířku 44 dp)
 it = []
-for i in range(12): n = f'wv_flow_{i:02d}'; save(n, pil(w.render(14, 90, 2.5, surf=300, nx=7, flow=1, t=i / 24, part=3))); it.append(('@drawable/' + n, 42))
+for i in range(12): n = f'wv_flow_{i:02d}'; save(n, pil(w.render(68, 90, 2.2, surf=118, nx=34, flow=1, rose=1, t=i / 24, part=3))); it.append(('@drawable/' + n, 42))
 alist('widget_stream', it)
 it = []
-for i in range(24): n = f'wv_foam_{i:02d}'; save(n, pil(w.render(PW, PH, 2.0, org=(0, 24), surf=SURF + 24, nx=PW / 2, flow=1, t=i / 24, part=2, calm=1))); it.append(('@drawable/' + n, 42))
+for i in range(24): n = f'wv_foam_{i:02d}'; save(n, pil(w.render(140, PH, 2.0, org=(0, 24), surf=SURF + 24, nx=70, flow=1, rose=1, t=i / 24, part=2, calm=1))); it.append(('@drawable/' + n, 42))
 alist('widget_foam', it)
 # 4) přesčas: pramínky po stranách
 def riv(W, H, den, t, k, kind, seed):
