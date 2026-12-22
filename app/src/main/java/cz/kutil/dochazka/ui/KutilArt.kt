@@ -30,7 +30,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Kutil a rekvizity jako 3D vykreslené díly (tools/render3d/kutil.py, rekvizity.py).
+ * Kutil a rekvizity jako 3D vykreslené díly (tools/render3d/kutil2.py, rekvizity.py).
  * Postava je loutka: díly se skládají na klouby podle [Pose], takže scénky zůstaly beze změny.
  */
 internal object KutilArt {
@@ -103,7 +103,7 @@ internal fun DrawScope.drawPlumber(p: Pose, floorY: Float, u: Float) {
         if (p.carry == 1) drawCarriedLadder(p.facing, u)
         scale(p.facing, 1f, pivot = Offset.Zero) {
             rotate(p.tilt + 5f * p.run, pivot = Offset(0f, -12 * u)) {
-                // nohy: nejdřív zadní, lýtko pod stehnem, bota navrch
+                // nohy: nejdřív zadní; nohavice jdou přes botu
                 for (side in listOf(-1, 1)) {
                     val ph = runCycle + if (side > 0) 0f else PI.toFloat()
                     val stand = 1f - p.sit
@@ -113,9 +113,9 @@ internal fun DrawScope.drawPlumber(p: Pose, floorY: Float, u: Float) {
                     val k = polar(hip, 13.5f * u, thigh)
                     val ankle = polar(k, 12.5f * u, thigh - knee)
                     val back = side < 0
+                    sprite("bota", ankle, u, -(thigh - knee) * 0.55f - 45f * p.sit, back = back)
                     sprite("lytko", k, u, -(thigh - knee), back = back)
                     sprite("stehno", hip, u, -thigh, back = back)
-                    sprite("bota", ankle, u, -(thigh - knee) * 0.55f - 45f * p.sit, back = back)
                 }
                 rotate(p.lean * 30f, pivot = Offset(0f, HIP * u)) {
                     drawKutilArm(p, u, back = true)
@@ -184,7 +184,13 @@ private fun DrawScope.drawKutilArm(p: Pose, u: Float, back: Boolean) {
         }
         !p.noTool -> sprite("hasak", wr, u, -fa)
     }
-    sprite(if (thumb) "palec" else "pest", el, u, -fa, back = back)
+    val hand = if (thumb) "palec" else "pest"
+    if (!back) {
+        val d = Offset(-1.2f * u, 1.6f * u)
+        sprite("${hand}_stin", el + d, u, -fa, alpha = 0.45f)
+        sprite("paze_stin", sh + d, u, -a, alpha = 0.45f)
+    }
+    sprite(hand, el, u, -fa, back = back)
     sprite("paze", sh, u, -a, back = back)
 }
 
