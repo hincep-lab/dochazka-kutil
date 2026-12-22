@@ -49,6 +49,10 @@ class PreviewActivity : ComponentActivity() {
             setContentView(col)
             return
         }
+        intent.getStringExtra("act")?.let { n ->
+            val act = cz.kutil.dochazka.ui.Act.valueOf(n)
+            cz.kutil.dochazka.ui.PlumberDebug.script = { t -> act to (t % act.length) }
+        }
         val hours = when (mode) { "work" -> 4.5; "over" -> 9.4; else -> null }
         val shifts = if (hours == null) emptyList() else
             listOf(ShiftEntity(id = 2, rawStart = now - (hours * 3_600_000).toLong(), rawEnd = null, status = ShiftStatus.OPEN))

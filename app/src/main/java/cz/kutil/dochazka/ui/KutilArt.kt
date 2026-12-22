@@ -26,6 +26,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.sin
 
 /**
@@ -96,7 +97,9 @@ internal fun DrawScope.drawPlumber(p: Pose, floorY: Float, u: Float) {
     val breathe = 0.35f * u * sin(t * 2.2f)
     val shK = 1f - (p.lift / (90 * u)).coerceIn(0f, 0.7f)
     floorShadow(p.x, floorY, (if (abs(p.tilt) > 45f) 46f else 25f) * u * shK, u, 0.5f * shK)
-    translate(p.x, floorY - bob + p.sit * SIT_DROP * u - p.lift) {
+    // vleže je tělo štíhlejší než dřív, tak ho dosedneme na zem
+    val lying = if (p.lift < 30 * u) abs(sin(p.tilt / 180f * PI.toFloat())) * min(p.lift, 9 * u) else 0f
+    translate(p.x, floorY - bob + p.sit * SIT_DROP * u - p.lift + lying) {
         if (p.carry == 1) drawCarriedLadder(p.facing, u)
         scale(p.facing, 1f, pivot = Offset.Zero) {
             rotate(p.tilt + 5f * p.run, pivot = Offset(0f, -12 * u)) {

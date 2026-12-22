@@ -45,8 +45,9 @@ jobs:
           P=$("$ADB" shell pm list packages | tr -d '\r' | grep dochazka | head -1 | cut -d: -f2)
           "$ADB" logcat -c
           mkdir -p s
-          for m in home work over widget; do
-            "$ADB" shell am start -W -S -n "$P/cz.kutil.dochazka.debug.PreviewActivity" --es mode $m
+          for m in home work over widget COFFEE TV TUB; do
+            X="--es mode $m"; case $m in [A-Z]*) X="--es mode work --es act $m --ez end true";; esac
+            "$ADB" shell am start -W -S -n "$P/cz.kutil.dochazka.debug.PreviewActivity" $X
             sleep 9
             "$ADB" shell screenrecord --time-limit 7 --bit-rate 16000000 /sdcard/r.mp4
             "$ADB" pull /sdcard/r.mp4 s/$m.mp4
@@ -59,9 +60,9 @@ jobs:
         run: |
           cd s 2>/dev/null || exit 0
           put() { echo "SHOT_BEGIN $2"; base64 -w 200 "$1"; echo "SHOT_END"; }
-          for m in home work over widget; do
+          for m in home work over widget COFFEE TV TUB; do
             L=$(ls ${m}_*.jpg | tail -1); [ -f "$L" ] && put "$L" "emu_$m"
           done
-          for m in home work widget; do
+          for m in home COFFEE; do
             ffmpeg -loglevel error -y -i $m.mp4 -c:v libx264 -crf 24 -an -pix_fmt yuv420p v_$m.mp4 && put v_$m.mp4 "vid_$m"
           done
