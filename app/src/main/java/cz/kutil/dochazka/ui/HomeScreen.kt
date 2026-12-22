@@ -57,6 +57,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.sp
 import cz.kutil.dochazka.core.Anomalies
 import cz.kutil.dochazka.core.Anomaly
@@ -151,6 +153,10 @@ fun HomeScreen(
     }
 
     val kutilPoke = remember { KutilPoke() }
+    val scroll = rememberScrollState()
+    // Kutil bydlí na podlaze pod kartami – posouvá se se stránkou a nikdy nezakrývá text ani tlačítka
+    val kutilShift = { scroll.maxValue - scroll.value }
+    val kutilHalf = with(LocalDensity.current) { (StageHeight / 2).roundToPx() }
     Box(
         Modifier.fillMaxSize().pointerInput(gagOn, animate) {
             if (!gagOn || !animate) return@pointerInput
@@ -176,15 +182,12 @@ fun HomeScreen(
     ) {
     SidePipes(clock, water, animate)
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         // --- záhlaví s logem (vpravo je místo pro kohoutek) ---------------------------------------
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp, start = 8.dp).height(64.dp)) {
-            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_handyman), null, tint = Color.White, modifier = Modifier.size(34.dp))
-                Icon(painterResource(R.drawable.ic_water_drop), null, tint = Color(0xFF5CC2FF), modifier = Modifier.size(18.dp).align(Alignment.BottomEnd))
-            }
+            androidx.compose.foundation.Image(painterResource(R.drawable.logo_kapka), null, Modifier.size(44.dp, 54.dp))
             Spacer(Modifier.size(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -414,8 +417,8 @@ fun HomeScreen(
     // Kutil sám chodí po spodní části přehledu a střídá scénky (doteky propouští k tlačítkům)
     if (gagOn) {
         PlumberStage(
-            clock, water, animate, onSound = { sounds?.gag(it) },
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(StageHeight),
+            clock, water, animate, onSound = { if (kutilShift() < kutilHalf || it == GagSound.BURST_STOP) sounds?.gag(it) },
+            modifier = Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, kutilShift()) }.fillMaxWidth().height(StageHeight),
             // pracuje jen během směny; po práci televize a pivo, od 20:00 do 6:00 spí
             working = open != null,
             night = Fmt.zoned(now).hour.let { it >= 20 || it < 6 },
