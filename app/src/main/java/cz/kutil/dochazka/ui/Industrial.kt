@@ -255,6 +255,16 @@ fun BigActionButton(
     }
 }
 
+/** Hlavní tlačítko v kartách a dialozích: vodní modrá, bílý text, stejné zaoblení jako velká tlačítka. */
+@Composable
+fun Button(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) =
+    androidx.compose.material3.Button(
+        onClick = onClick, modifier = modifier.heightIn(min = 46.dp), enabled = enabled, shape = RoundedCornerShape(16.dp),
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFF2A83CF), contentColor = Color.White),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = if (enabled) 0.22f else 0.06f)),
+        content = content,
+    )
+
 /** Bílé kolečko s červeným čtverečkem (stop) – jako na předloze. */
 @Composable
 fun StopGlyph() {

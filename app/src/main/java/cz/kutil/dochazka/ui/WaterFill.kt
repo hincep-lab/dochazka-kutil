@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -144,11 +145,11 @@ fun ChromeRule(modifier: Modifier = Modifier) {
 
 /** Kutil se zdviženým palcem (prázdné stavy a průvodce). */
 @Composable
-fun KutilThumb(height: Dp, modifier: Modifier = Modifier) {
+fun KutilThumb(height: Dp, modifier: Modifier = Modifier, flip: Boolean = false) {
     Box(modifier) {
         androidx.compose.foundation.Image(
             androidx.compose.ui.res.painterResource(R.drawable.kutil_palec), contentDescription = null,
-            modifier = Modifier.height(height), contentScale = androidx.compose.ui.layout.ContentScale.FillHeight,
+            modifier = Modifier.height(height).graphicsLayer { scaleX = if (flip) -1f else 1f }, contentScale = androidx.compose.ui.layout.ContentScale.FillHeight,
         )
     }
 }

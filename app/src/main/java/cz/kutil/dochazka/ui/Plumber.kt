@@ -243,7 +243,8 @@ internal fun DrawScope.drawWorkshop(e: Float, t: Float, water: WaterState, pipes
     if (puddle > 0f) {
         val pw = (40 + 70 * puddle) * u
         drawOval(Brush.radialGradient(listOf(Color(0x8854B6FF), Color(0x2240A0FF), Color.Transparent), center = Offset(crackX + 20 * u, floorY + 2 * u), radius = pw), Offset(crackX + 20 * u - pw, floorY - 3 * u), Size(pw * 2, 10 * u))
-        drawLine(Color(0x9954B6FF), Offset(crackX + 20 * u, floorY + 1 * u), Offset(lerp(crackX, drainX, puddle), floorY + 1 * u), strokeWidth = 3 * u * puddle, cap = StrokeCap.Round)
+        val endX = lerp(crackX, drainX, puddle)
+        drawLine(Brush.horizontalGradient(listOf(Color(0x003F9AD6), Color(0x883F9AD6), Color(0x223F9AD6)), startX = crackX, endX = endX.coerceAtLeast(crackX + 1f)), Offset(crackX + 20 * u, floorY + 1 * u), Offset(endX, floorY + 1 * u), strokeWidth = 1.6f * u * puddle, cap = StrokeCap.Round)
     }
 
     // vpusť v podlaze
@@ -317,8 +318,8 @@ internal fun DrawScope.drawToiletScene(e: Float, t: Float, floorY: Float, pipeY:
     // spláchnutí – vír v míse
     if (e in T2.FLUSH..(T2.FLUSH + 1.8f)) {
         val k = seg(e, T2.FLUSH, T2.FLUSH + 1.8f)
-        for (i in 0 until 3) rotate(t * 500f + i * 120f, bowlC) {
-            drawArc(Color.White.copy(alpha = 0.7f * (1 - k)), 0f, 120f, false, Offset(bowlC.x - 12 * u, bowlC.y - 3 * u), Size(24 * u, 6 * u), style = Stroke(1.5f * u))
+        for (i in 0 until 3) {
+            drawArc(Color.White.copy(alpha = 0.7f * (1 - k)), t * 500f + i * 120f, 80f, false, Offset(bowlC.x - 12 * u, bowlC.y - 3 * u), Size(24 * u, 6 * u), style = Stroke(1.5f * u))
         }
     }
     // gejzír

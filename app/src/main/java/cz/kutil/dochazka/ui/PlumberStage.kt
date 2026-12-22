@@ -463,7 +463,6 @@ private fun DrawScope.actLadder(e: Float, t: Float, floorY: Float, u: Float, fad
         drawImage(pipes.v, androidx.compose.ui.unit.IntOffset.Zero, androidx.compose.ui.unit.IntSize(pipes.v.width, pipes.v.height),
             androidx.compose.ui.unit.IntOffset((px - 1.25f * d).toInt(), (floorY - 172 * u).toInt()), androidx.compose.ui.unit.IntSize((2.5f * d).toInt(), (172 * u).toInt()))
         // zátka na horním konci trubky
-        drawRoundRect(Color(0xFF241A14), Offset(px - d / 2 - 3 * u, floorY - 176 * u), Size(d + 6 * u, 9 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.5f * u))
         drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFF8C96A2), Color(0xFFE4E9EE), Color(0xFF6E7884)), startX = px - d / 2 - 2 * u, endX = px + d / 2 + 2 * u), Offset(px - d / 2 - 2 * u, floorY - 175 * u), Size(d + 4 * u, 7 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2 * u))
         drawValveSprite(Offset(px, valveY + 22 * u), 1.25f * u, if (e in 7.0f..9.4f) (e - 7f) * 90f else 0f)
         if (!fixed) {
@@ -662,9 +661,11 @@ private fun DrawScope.actLounge(e: Float, t: Float, floorY: Float, u: Float, sle
             val pz = 0.5f + 0.34f * sin(t * 2.3f)
             // místo na ledě (x 0..1, hloubka 0 = vzadu .. 1 = vpředu) -> obrazovka
             fun ice(x: Float, z: Float) = Offset(scr.center.x + (x - 0.5f) * scr.width * (0.78f + 0.42f * z) + pan, scr.top + scr.height * (0.38f + 0.54f * z))
+            val lag = floatArrayOf(0.25f, 1.10f, 0.50f, 1.50f, 0.30f, 0.80f)
+            val side = floatArrayOf(0.12f, -0.10f, -0.06f, 0.14f, 0.07f, -0.13f)
             val men = List(6) { i ->
                 val z = 0.10f + 0.155f * i
-                Triple(0.5f + 0.36f * sin(t * 1.3f - 0.30f - i * 0.38f) + 0.03f * sin(t * 3f + i), z, i % 2 == 0)
+                Triple(0.5f + 0.30f * sin(t * 1.3f - lag[i]) + side[i] + 0.03f * sin(t * 3f + i), z, i % 2 == 0)
             }
             val puck = ice(px, pz)
             fun puck() {

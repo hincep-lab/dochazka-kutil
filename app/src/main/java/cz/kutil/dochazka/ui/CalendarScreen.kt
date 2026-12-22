@@ -105,7 +105,7 @@ fun CalendarScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> 
                     for (c in 0 until 7) {
                         val n = r * 7 + c - offset + 1
                         if (n < 1 || n > ym.lengthOfMonth()) {
-                            Spacer(Modifier.weight(1f).aspectRatio(1f))
+                            Spacer(Modifier.weight(1f).aspectRatio(cellRatio()))
                         } else {
                             val d = month.day(n)
                             DayCell(
@@ -181,6 +181,10 @@ fun CalendarScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> 
     }
 }
 
+/** Při zvětšeném systémovém písmu jsou políčka vyšší, ať se vejde den i hodiny. */
+@Composable
+private fun cellRatio(): Float = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.1f) 0.82f else 1f
+
 @Composable
 private fun DayCell(d: DaySummary, isToday: Boolean, isSelected: Boolean, attention: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val weekendOrHoliday = d.flags.isNotEmpty()
@@ -205,11 +209,11 @@ private fun DayCell(d: DaySummary, isToday: Boolean, isSelected: Boolean, attent
     val shape = RoundedCornerShape(13.dp)
     Box(
         modifier
-            .aspectRatio(1f)
+            .aspectRatio(cellRatio())
             .clip(shape)
             .background(if (d.override != null && d.pieces.isEmpty()) Ind.absence.copy(alpha = 0.20f) else Color.White.copy(alpha = if (weekendOrHoliday) 0.035f else 0.065f))
-            // odpracovaný čas = voda; osm hodin naplní den po okraj
-            .drawBehind { if (d.minutes > 0) waterFill(Rect(Offset.Zero, size), d.minutes / 480f, seed = d.date.dayOfMonth * 1.7f, strong = isSelected) }
+            // odpracovaný čas = voda; deset hodin naplní den po okraj
+            .drawBehind { if (d.minutes > 0) waterFill(Rect(Offset.Zero, size), d.minutes / 600f, seed = d.date.dayOfMonth * 1.7f, strong = isSelected) }
             .border(if (isSelected) 2.dp else 1.dp, if (isSelected) Color.White else if (attention) Ind.orange else if (d.minutes > 0) Color(0x667CCBFF) else Color.White.copy(alpha = 0.08f), shape)
             .clickable(onClick = onClick)
             .semantics { contentDescription = desc },

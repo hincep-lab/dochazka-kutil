@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -118,7 +117,7 @@ fun PendingScreen(vm: MainViewModel, state: UiState, onOpenDay: (LocalDate) -> U
                             style = MaterialTheme.typography.bodyMedium, color = Ind.textDim,
                         )
                     }
-                    KutilThumb(150.dp, Modifier.padding(start = 8.dp))
+                    KutilThumb(150.dp, Modifier.padding(start = 8.dp), flip = true)
                 }
             }
         }

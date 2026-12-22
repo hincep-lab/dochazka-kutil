@@ -31,7 +31,7 @@ object Notifier {
     const val EXTRA_OPEN_TAB = "open_tab"
     const val CHANNEL_DONE = "answer_done_watch"
     /** Oranžová firemní barva (ikona a tlačítka oznámení). */
-    private const val ACCENT = 0xFFF59E1B.toInt()
+    private const val ACCENT = 0xFF2A83CF.toInt()
     const val CHANNEL_STATUS = "work_status"
     const val CHANNEL_BACKUP = "backups_watch"
     const val BACKUP_DONE_ID = 507

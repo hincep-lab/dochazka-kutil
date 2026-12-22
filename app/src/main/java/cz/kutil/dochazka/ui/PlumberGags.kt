@@ -379,8 +379,8 @@ internal fun DrawScope.actFlood(e: Float, t: Float, floorY: Float, u: Float, fad
         drawPath(crest, Color.White.copy(alpha = 0.85f), style = Stroke(1.1f * u))
         if (e > 10.2f) {
             val c = Offset(w * 0.5f, surf + 3 * u)
-            for (j in 0 until 3) rotate(t * 200f + j * 120f, c) {
-                drawArc(Color.White.copy(alpha = 0.6f), 0f, 120f, false, Offset(c.x - (12 + 8 * j) * u, c.y - (3 + 2 * j) * u), Size((24 + 16 * j) * u, (6 + 4 * j) * u), style = Stroke(1.4f * u))
+            for (j in 0 until 3) {
+                drawArc(Color.White.copy(alpha = 0.6f), t * 260f + j * 130f, 150f, false, Offset(c.x - (12 + 8 * j) * u, c.y - (3 + 2 * j) * u), Size((24 + 16 * j) * u, (6 + 4 * j) * u), style = Stroke(1.4f * u))
             }
         }
     }
