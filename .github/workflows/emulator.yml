@@ -52,6 +52,8 @@ jobs:
             "$ADB" shell screenrecord --time-limit 7 --bit-rate 16000000 /sdcard/r.mp4
             sleep 3; "$ADB" pull /sdcard/r.mp4 s/$m.mp4
             "$ADB" exec-out screencap -p > s/$m.png
+            echo "PLYNULOST $m $("$ADB" shell dumpsys gfxinfo "$P" | grep -E "Total frames|Janky frames:|50th percentile|90th percentile" | head -4 | tr -d "\r" | tr "\n" " ")"
+            echo "ANR $m $("$ADB" logcat -d | grep -c "ANR in $P" || true)"
             ls -la s/$m.*
           done
           "$ADB" logcat -d | grep -iE "AndroidRuntime|RuntimeShader|SkSL|dochazka.*(E|W) " | tail -40 || true
