@@ -462,7 +462,7 @@ fun DrawScope.drawDrop(c: Offset, r: Float, stretch: Float) {
         close()
     }
     drawPath(path, Brush.radialGradient(listOf(Color(0x99E6F6FF), Color(0x6650B4FF), Color(0xAA1E6FD0)), center = Offset(c.x - r * 0.3f, c.y - r * 0.2f), radius = r * 1.6f))
-    drawPath(path, Color.White.copy(alpha = 0.7f), style = Stroke(width = 0.9f * density))
+    drawPath(path, Color.White.copy(alpha = 0.22f), style = Stroke(width = 0.5f * density))
     drawCircle(Color.White.copy(alpha = 0.9f), r * 0.28f, Offset(c.x - r * 0.38f, c.y - r * 0.15f))
 }
 

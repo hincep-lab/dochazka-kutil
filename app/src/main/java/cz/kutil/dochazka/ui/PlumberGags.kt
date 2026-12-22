@@ -75,28 +75,16 @@ internal fun DrawScope.drawJet(from: Offset, to: Offset, k: Float, t: Float, u: 
 }
 
 private fun DrawScope.drawPuddle(c: Offset, r: Float, u: Float) {
-    if (r <= 1f) return
-    drawOval(Brush.radialGradient(listOf(Color(0x9954B6FF), Color(0x3340A0FF), Color.Transparent), center = c, radius = r), Offset(c.x - r, c.y - 5 * u), Size(r * 2, 10 * u))
+    glossPuddle(c, r * 0.85f, u)
 }
 
 /** Mosazný ventil s červeným kolečkem z boku; [spin] otáčí paprsky kolečka (stupně). */
 private fun DrawScope.drawValve(c: Offset, u: Float, spin: Float) {
-    drawRoundRect(Outline, Offset(c.x - 7 * u, c.y - 9 * u), Size(14 * u, 18 * u), cornerRadius = CornerRadius(3 * u))
-    drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFFB8860B), Color(0xFFF6D365), Color(0xFFA87308)), startX = c.x - 6 * u, endX = c.x + 6 * u), Offset(c.x - 6 * u, c.y - 8 * u), Size(12 * u, 16 * u), cornerRadius = CornerRadius(2.5f * u))
-    drawLine(Outline, Offset(c.x, c.y - 9 * u), Offset(c.x, c.y - 17 * u), strokeWidth = 4 * u)
-    drawLine(Color(0xFFC9D1D9), Offset(c.x, c.y - 9 * u), Offset(c.x, c.y - 17 * u), strokeWidth = 2 * u)
-    val wc = Offset(c.x, c.y - 19 * u)
-    drawOval(Outline, Offset(wc.x - 13 * u, wc.y - 4.5f * u), Size(26 * u, 9 * u), style = Stroke(5 * u))
-    drawOval(Color(0xFFD63A2F), Offset(wc.x - 13 * u, wc.y - 4.5f * u), Size(26 * u, 9 * u), style = Stroke(3 * u))
-    val a = spin / 180f * PIf
-    for (k in 0 until 2) {
-        val ang = a + k * PIf / 2
-        drawLine(Color(0xFFD63A2F), Offset(wc.x - 12 * u * cos(ang), wc.y - 4 * u * sin(ang)), Offset(wc.x + 12 * u * cos(ang), wc.y + 4 * u * sin(ang)), strokeWidth = 2 * u)
-    }
+    drawValveSprite(c, u, spin)
 }
 
 private fun headOf(x: Float, facing: Float, floorY: Float, u: Float, lift: Float = 0f, sit: Float = 0f) =
-    Offset(x + 4 * u * facing, floorY - 74 * u - lift + sit * 12 * u)
+    Offset(x + HEAD_X * u * facing, floorY + HEAD_Y * u - lift + sit * SIT_DROP * u)
 
 // ---------------------------------------------------------------------------------------------
 // 6) Utržený ventil – kolečko zůstane v ruce, voda mu sestřelí čepici
@@ -218,7 +206,7 @@ internal fun DrawScope.actTape(e: Float, t: Float, floorY: Float, u: Float, fade
     if (e in 13.9f..14.8f) { // odhozená páska
         val q = sg(e, 13.9f, 14.6f)
         val o = Offset(lp(standX + 20 * u, w + 30 * u, q), floorY - 60 * u - 50 * u * sin(q * PIf) + 50 * u * q)
-        drawCircle(Outline, 6.4f * u, o, style = Stroke(4.6f * u)); drawCircle(Color(0xFFA9AFB7), 6.4f * u, o, style = Stroke(3f * u))
+        sprite("paska", o, u, q * 500f)
     }
 }
 
@@ -300,16 +288,8 @@ internal fun DrawScope.actBucket(e: Float, t: Float, floorY: Float, u: Float, fa
 }
 
 private fun DrawScope.drawBucket(b: Offset, u: Float, fill: Float, t: Float) {
-    val top = b.y - 13 * u
-    val bot = b.y + 12 * u
-    val body = Path().apply {
-        moveTo(b.x - 15 * u, top); lineTo(b.x + 15 * u, top); lineTo(b.x + 11 * u, bot); lineTo(b.x - 11 * u, bot); close()
-    }
-    drawArc(Outline, 190f, 160f, false, Offset(b.x - 15 * u, top - 16 * u), Size(30 * u, 26 * u), style = Stroke(1.6f * u))
-    outlined(body, Brush.horizontalGradient(listOf(Color(0xFF8C96A2), Color(0xFFE4E9EE), Color(0xFF9AA4B0), Color(0xFF6E7884)), startX = b.x - 15 * u, endX = b.x + 15 * u), u)
-    if (fill > 0.05f) drawOval(Color(0xCC54B6FF), Offset(b.x - 13 * u, top - 1.5f * u + (1f - fill) * 6 * u + 0.8f * u * sin(t * 9f)), Size(26 * u, 4 * u))
-    drawLine(Outline, Offset(b.x - 16 * u, top), Offset(b.x + 16 * u, top), strokeWidth = 3.4f * u, cap = StrokeCap.Round)
-    drawLine(Color(0xFFC9D1D9), Offset(b.x - 16 * u, top), Offset(b.x + 16 * u, top), strokeWidth = 1.8f * u, cap = StrokeCap.Round)
+    sprite("kbelik", b, u)
+    if (fill > 0.05f) drawOval(Color(0x994FA3DC), Offset(b.x - 13 * u, b.y - 13.5f * u + (1f - fill) * 3 * u + 0.6f * u * sin(t * 9f)), Size(26 * u, 4 * u))
 }
 
 private fun poseBucket(e: Float, t: Float, standX: Float, lx: Float, w: Float, u: Float): Pose = when {
@@ -408,10 +388,8 @@ internal fun DrawScope.actCoffee(e: Float, t: Float, floorY: Float, u: Float, fa
         drawClamp(pipes, w * 0.15f, pipeY, d)
         drawClamp(pipes, w * 0.8f, pipeY, d)
         // nářaďovka jako stolička
-        drawRoundRect(Outline, Offset(sx - 18 * u, floorY - boxH - 1 * u), Size(36 * u, boxH + 1 * u), cornerRadius = CornerRadius(3 * u))
-        drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFE0483C), Color(0xFF9C2219))), Offset(sx - 17 * u, floorY - boxH), Size(34 * u, boxH - 1 * u), cornerRadius = CornerRadius(2.5f * u))
-        drawLine(Color(0xFF6E1610), Offset(sx - 17 * u, floorY - boxH + 6 * u), Offset(sx + 17 * u, floorY - boxH + 6 * u), strokeWidth = 1.4f * u)
-        drawRoundRect(Color(0xFFC9D1D9), Offset(sx - 4 * u, floorY - boxH + 3 * u), Size(8 * u, 4 * u), cornerRadius = CornerRadius(1 * u))
+        floorShadow(sx, floorY, 26 * u, u)
+        sprite("kufrik", Offset(sx, floorY), u)
         drawPuddle(Offset(sx, floorY + 2 * u), 80 * u * sg(e, 9.4f, 10.4f) * (1f - 0.4f * sg(e, 14f, 17.5f)), u)
     }
     val leak = Offset(sx + 6 * u, pipeY + d)
@@ -425,12 +403,7 @@ internal fun DrawScope.actCoffee(e: Float, t: Float, floorY: Float, u: Float, fa
     if (e in 9.6f..14.6f) {
         val q = sg(e, 9.6f, 12.2f)
         val c = Offset(lp(sx + 14 * u, sx + 8 * u, q), lp(floorY - 66 * u, floorY - boxH - 6 * u, q) - 90 * u * sin(q * PIf))
-        rotate(if (q < 1f) q * 720f else 0f, c) {
-            drawRoundRect(Outline, Offset(c.x - 6 * u, c.y - 7 * u), Size(12 * u, 14 * u), cornerRadius = CornerRadius(2.5f * u))
-            drawRoundRect(Color.White, Offset(c.x - 5 * u, c.y - 6 * u), Size(10 * u, 12 * u), cornerRadius = CornerRadius(2 * u))
-            drawLine(Color(0xFFD63A2F), Offset(c.x - 5 * u, c.y - 1 * u), Offset(c.x + 5 * u, c.y - 1 * u), strokeWidth = 1.6f * u)
-            drawArc(Outline, 270f, 180f, false, Offset(c.x + 2 * u, c.y - 4 * u), Size(8 * u, 8 * u), style = Stroke(2.4f * u))
-        }
+        sprite("kafe", c, u, if (q < 1f) q * 720f else 0f)
     }
     val p = sm.smooth(poseCoffee(e, t, sx, boxH, w, u), t, e)
     drawPlumber(p, floorY, u)
@@ -479,25 +452,11 @@ internal fun DrawScope.actSpiral(e: Float, t: Float, floorY: Float, u: Float, fa
     val pose = poseSpiral(e, t, standX, w, u)
     val p = sm.smooth(pose, t, e)
     withAlpha(fade) {
-        // odpad v podlaze
-        drawRect(Outline, Offset(dx - 10 * u, floorY - 22 * u), Size(20 * u, 22 * u))
-        drawRect(Brush.horizontalGradient(listOf(Color(0xFF8C96A2), Color(0xFFE4E9EE), Color(0xFF6E7884)), startX = dx - 9 * u, endX = dx + 9 * u), Offset(dx - 9 * u, floorY - 21 * u), Size(18 * u, 21 * u))
-        drawOval(Color(0xFF14202E), Offset(dx - 8 * u, floorY - 24 * u), Size(16 * u, 5 * u))
-        // stroj: rám, motor a buben
-        drawLine(Outline, Offset(mx - 18 * u + shake, floorY), Offset(mx + shake, floorY - 26 * u), strokeWidth = 4 * u)
-        drawLine(Outline, Offset(mx + 18 * u + shake, floorY), Offset(mx + shake, floorY - 26 * u), strokeWidth = 4 * u)
-        drawRoundRect(Outline, Offset(mx - 30 * u + shake, floorY - 34 * u), Size(16 * u, 14 * u), cornerRadius = CornerRadius(2 * u))
-        drawRoundRect(Color(0xFF3B4652), Offset(mx - 29 * u + shake, floorY - 33 * u), Size(14 * u, 12 * u), cornerRadius = CornerRadius(2 * u))
-        drawCircle(Outline, 18 * u, drum + Offset(shake, 0f))
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFF05A4C), Color(0xFFA8231A)), center = drum + Offset(shake - 4 * u, -4 * u), radius = 18 * u), 16.5f * u, drum + Offset(shake, 0f))
-        val rot = if (running) (e - 3.6f) * 900f else 0f
-        rotate(rot, drum + Offset(shake, 0f)) {
-            for (k in 0 until 3) {
-                val a = k * 2 * PIf / 3
-                drawLine(Color(0xFF6E1610), drum + Offset(shake, 0f), drum + Offset(shake + 12 * u * cos(a), 12 * u * sin(a)), strokeWidth = 2 * u)
-            }
-        }
-        drawCircle(Color(0xFFC9D1D9), 3 * u, drum + Offset(shake, 0f))
+        floorShadow(dx, floorY, 15 * u, u)
+        sprite("odpad", Offset(dx, floorY), u) // odpad v podlaze
+        floorShadow(mx, floorY, 32 * u, u)
+        sprite("stroj", Offset(mx + shake, floorY), u)
+        sprite("buben", drum + Offset(shake, 0f), u, if (running) (e - 3.6f) * 900f else 0f)
     }
     // spirála: do odpadu, pak se vrátí a omotá Kutila
     val start = drum + Offset(shake + 14 * u, -6 * u)
@@ -522,8 +481,8 @@ internal fun DrawScope.actSpiral(e: Float, t: Float, floorY: Float, u: Float, fa
         val n = (1 + 4 * sg(e, 7.4f, 8.6f)).toInt()
         for (i in 0 until n) {
             val y = floorY - 26 * u - i * 8 * u - p.lift
-            drawOval(Outline, Offset(p.x - 22 * u, y - 4 * u), Size(44 * u, 8 * u), style = Stroke(4 * u))
-            drawOval(coil, Offset(p.x - 22 * u, y - 4 * u), Size(44 * u, 8 * u), style = Stroke(2.4f * u))
+            drawOval(Outline, Offset(p.x - 18 * u, y - 4 * u), Size(36 * u, 8 * u), style = Stroke(4 * u))
+            drawOval(coil, Offset(p.x - 18 * u, y - 4 * u), Size(36 * u, 8 * u), style = Stroke(2.4f * u))
         }
     }
     // spadlé smyčky na podlaze

@@ -226,6 +226,7 @@ fun PlumberStage(
         }
     }
     val pipes = rememberPipeImages()
+    LoadKutilArt()
     Canvas(modifier.onGloballyPositioned { val o = it.positionInParent(); stageOrigin[0] = o.x; stageOrigin[1] = o.y }) {
         val t = clock.value
         val scripted = PlumberDebug.script?.invoke(t)
@@ -263,7 +264,7 @@ fun PlumberStage(
         val kp = smoother.last
         if (poke != null && kp != null) {
             // kde Kutil je (pro ťuknutí) – v souřadnicích rodiče
-            val top = floorY - 118 * u - kp.lift + kp.sit * 12 * u
+            val top = floorY - 98 * u - kp.lift + kp.sit * SIT_DROP * u
             poke.bounds = androidx.compose.ui.geometry.Rect(stageOrigin[0] + kp.x - 34 * u, stageOrigin[1] + top, stageOrigin[0] + kp.x + 34 * u, stageOrigin[1] + floorY - kp.lift + 6 * u)
             if (poked) drawSpeech(textMeasurer, poke!!.line, kp, floorY, u, t - poke.at.floatValue)
         }
@@ -337,7 +338,7 @@ private fun DrawScope.drawSpeech(tm: androidx.compose.ui.text.TextMeasurer, text
     val lay = tm.measure(text, style, constraints = androidx.compose.ui.unit.Constraints(maxWidth = (170 * u).toInt()))
     val bw = lay.size.width + 18 * u
     val bh = lay.size.height + 12 * u
-    val head = Offset(p.x + 4 * u * p.facing, floorY - 74 * u - p.lift + p.sit * 12 * u)
+    val head = Offset(p.x + HEAD_X * u * p.facing, floorY + HEAD_Y * u - p.lift + p.sit * SIT_DROP * u)
     val bx = (head.x - bw / 2 + 14 * u * p.facing).coerceIn(6 * u, size.width - bw - 6 * u)
     val by = head.y - 34 * u - bh - 3 * u * sin(age * 5f)
     scale(pop, pop, pivot = Offset(head.x, by + bh)) {
@@ -345,8 +346,6 @@ private fun DrawScope.drawSpeech(tm: androidx.compose.ui.text.TextMeasurer, text
             val tx = head.x.coerceIn(bx + 12 * u, bx + bw - 12 * u)
             moveTo(tx - 7 * u, by + bh - 1 * u); lineTo(head.x + 2 * u * p.facing, head.y - 22 * u); lineTo(tx + 6 * u, by + bh - 1 * u); close()
         }
-        drawRoundRect(Outline, Offset(bx - 1.6f * u, by - 1.6f * u), Size(bw + 3.2f * u, bh + 3.2f * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(12 * u))
-        drawPath(tail, Outline, style = Stroke(3.2f * u, join = androidx.compose.ui.graphics.StrokeJoin.Round))
         drawRoundRect(Color.White, Offset(bx, by), Size(bw, bh), cornerRadius = androidx.compose.ui.geometry.CornerRadius(11 * u))
         drawPath(tail, Color.White)
         drawText(lay, topLeft = Offset(bx + 9 * u, by + 6 * u))
@@ -437,8 +436,7 @@ private fun DrawScope.actPipe(e: Float, t: Float, floorY: Float, u: Float, fade:
         // louže
         val puddle = if (e < T.FIXED) min(1f, e / 4f) else 1f - sg(e, T.FIXED + 2f, T.END) * 0.7f
         val pw = (40 + 70 * puddle) * u
-        drawOval(Brush.radialGradient(listOf(Color(0x8854B6FF), Color(0x2240A0FF), Color.Transparent), center = Offset(crackX + 20 * u, floorY + 2 * u), radius = pw),
-            Offset(crackX + 20 * u - pw, floorY - 3 * u), Size(pw * 2, 10 * u))
+        glossPuddle(Offset(crackX + 20 * u, floorY + 1 * u), pw * 0.8f, u)
     }
     val s = sprayLevel(e)
     if (s > 0f) drawSpray(Offset(crackX, pipeY + d * 0.6f), s, t, floorY, u)
@@ -472,9 +470,7 @@ private fun DrawScope.actLadder(e: Float, t: Float, floorY: Float, u: Float, fad
         // zátka na horním konci trubky
         drawRoundRect(Color(0xFF241A14), Offset(px - d / 2 - 3 * u, floorY - 176 * u), Size(d + 6 * u, 9 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.5f * u))
         drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFF8C96A2), Color(0xFFE4E9EE), Color(0xFF6E7884)), startX = px - d / 2 - 2 * u, endX = px + d / 2 + 2 * u), Offset(px - d / 2 - 2 * u, floorY - 175 * u), Size(d + 4 * u, 7 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2 * u))
-        drawOval(Color(0xFF241A14), Offset(px - 19 * u, valveY - 6 * u), Size(38 * u, 12 * u), style = Stroke(5.5f * u))
-        drawOval(Color(0xFFD63A2F), Offset(px - 19 * u, valveY - 6 * u), Size(38 * u, 12 * u), style = Stroke(3.5f * u))
-        drawLine(Color(0xFFD63A2F), Offset(px - 17 * u, valveY), Offset(px + 17 * u, valveY), strokeWidth = 2.5f * u)
+        drawValveSprite(Offset(px, valveY + 22 * u), 1.25f * u, if (e in 7.0f..9.4f) (e - 7f) * 90f else 0f)
         if (!fixed) {
             for (i in 0 until 3) {
                 val q = ((t * 1.4f + i / 3f) % 1f)
@@ -495,34 +491,7 @@ private fun DrawScope.actLadder(e: Float, t: Float, floorY: Float, u: Float, fad
     drawPlumber(sm.smooth(poseLadder(e, t, lx, px, valveY, floorY, w, u), t, e), floorY, u)
 }
 
-private fun DrawScope.drawLadder(cx: Float, floorY: Float, u: Float) {
-    val top = floorY - 78 * u
-    val wood = Color(0xFFB9C4CF)
-    val dark = Color(0xFF241A14)
-    for ((a, b) in listOf(Offset(cx - 18 * u, floorY) to Offset(cx - 4 * u, top), Offset(cx + 18 * u, floorY) to Offset(cx + 4 * u, top))) {
-        drawLine(dark, a, b, strokeWidth = 6 * u, cap = StrokeCap.Round)
-        drawLine(wood, a, b, strokeWidth = 4 * u, cap = StrokeCap.Round)
-    }
-    for (i in 1..3) {
-        val y = floorY - 20 * u * i
-        val half = 18 * u - 14 * u * (20 * i / 78f)
-        drawLine(dark, Offset(cx - half, y), Offset(cx + half, y), strokeWidth = 5 * u, cap = StrokeCap.Round)
-        drawLine(Color(0xFFE2E8EE), Offset(cx - half, y), Offset(cx + half, y), strokeWidth = 3 * u, cap = StrokeCap.Round)
-    }
-    drawRoundRect(dark, Offset(cx - 9 * u, top - 4 * u), Size(18 * u, 7 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2 * u))
-    drawRoundRect(Color(0xFFF2922A), Offset(cx - 8 * u, top - 3 * u), Size(16 * u, 5 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2 * u))
-}
 
-internal fun DrawScope.drawCarriedLadder(facing: Float, u: Float) {
-    rotate(-12f * facing, Offset(-4 * u * facing, -60 * u)) {
-        val c = Offset(-4 * u * facing, -60 * u)
-        drawLine(Color(0xFF241A14), Offset(c.x - 34 * u, c.y - 5 * u), Offset(c.x + 34 * u, c.y - 5 * u), strokeWidth = 5 * u, cap = StrokeCap.Round)
-        drawLine(Color(0xFFB9C4CF), Offset(c.x - 34 * u, c.y - 5 * u), Offset(c.x + 34 * u, c.y - 5 * u), strokeWidth = 3 * u, cap = StrokeCap.Round)
-        drawLine(Color(0xFF241A14), Offset(c.x - 34 * u, c.y + 5 * u), Offset(c.x + 34 * u, c.y + 5 * u), strokeWidth = 5 * u, cap = StrokeCap.Round)
-        drawLine(Color(0xFFB9C4CF), Offset(c.x - 34 * u, c.y + 5 * u), Offset(c.x + 34 * u, c.y + 5 * u), strokeWidth = 3 * u, cap = StrokeCap.Round)
-        for (i in -2..2) drawLine(Color(0xFFE2E8EE), Offset(c.x + i * 13 * u, c.y - 5 * u), Offset(c.x + i * 13 * u, c.y + 5 * u), strokeWidth = 2.5f * u)
-    }
-}
 
 private fun poseLadder(e: Float, t: Float, lx: Float, px: Float, valveY: Float, floorY: Float, w: Float, u: Float): Pose {
     val standX = lx - 4 * u
@@ -567,29 +536,9 @@ private fun DrawScope.actSink(e: Float, t: Float, floorY: Float, u: Float, fade:
     val top = floorY - ch
     val doorsOpen = e in 3.6f..14f
     withAlpha(fade) {
-        // pracovní deska, dřez a baterie
-        drawRoundRect(Color(0xFF241A14), Offset(left - 6 * u, top - 9 * u), Size(cw + 12 * u, 10 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2 * u))
-        drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFE9EEF3), Color(0xFFAFBBC7))), Offset(left - 5 * u, top - 8 * u), Size(cw + 10 * u, 8 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2 * u))
-        val tap = Path().apply {
-            moveTo(cx + 10 * u, top - 8 * u); lineTo(cx + 10 * u, top - 30 * u)
-            cubicTo(cx + 10 * u, top - 40 * u, cx - 6 * u, top - 40 * u, cx - 6 * u, top - 30 * u)
-            lineTo(cx - 6 * u, top - 24 * u)
-        }
-        drawPath(tap, Color(0xFF241A14), style = Stroke(6 * u, cap = StrokeCap.Round))
-        drawPath(tap, Color(0xFFDCE4EC), style = Stroke(4 * u, cap = StrokeCap.Round))
-        // skříňka – vnitřek
-        drawRect(Color(0xFF14202E), Offset(left, top), Size(cw, ch))
-        // sifon
-        val sif = Path().apply {
-            moveTo(cx - 4 * u, top); lineTo(cx - 4 * u, top + 20 * u)
-            cubicTo(cx - 4 * u, top + 34 * u, cx + 16 * u, top + 34 * u, cx + 16 * u, top + 20 * u)
-            lineTo(cx + 16 * u, top + 14 * u); lineTo(cx + 40 * u, top + 14 * u)
-        }
-        val siphonOff = e in 10.0f..14f
-        if (!siphonOff) {
-            drawPath(sif, Color(0xFF241A14), style = Stroke(8 * u, cap = StrokeCap.Round))
-            drawPath(sif, Color(0xFFCAD3DC), style = Stroke(6 * u, cap = StrokeCap.Round))
-        }
+        floorShadow(cx, floorY, 66 * u, u)
+        // dřez s baterií, vnitřek skříňky; sifon chvíli chybí
+        sprite(if (e in 10.0f..14f) "drez_bez" else "drez_zad", Offset(cx, floorY), u)
         // kapky ze sifonu (padají Kutilovi na bříško)
         if (e in 5f..10f) for (i in 0 until 2) {
             val q = ((t * 1.1f + i * 0.5f) % 1f)
@@ -598,7 +547,7 @@ private fun DrawScope.actSink(e: Float, t: Float, floorY: Float, u: Float, fade:
         // vylitá voda
         if (e in 10f..15f) {
             val k = sg(e, 10f, 11f)
-            drawOval(Brush.radialGradient(listOf(Color(0x9954B6FF), Color.Transparent), center = Offset(cx - 30 * u, floorY), radius = 80 * u * k), Offset(cx - 110 * u * k, floorY - 4 * u), Size(160 * u * k, 9 * u))
+            glossPuddle(Offset(cx - 40 * u, floorY + 1 * u), 75 * u * k, u)
             if (e < 10.8f) for (i in 0 until 8) {
                 val q = sg(e, 10f, 10.8f)
                 drawDrop(Offset(cx - 10 * u - i * 9 * u * q, top + 25 * u - 30 * u * q * (1 - q) * 3 + i * u), 2.4f * u, 1f)
@@ -608,29 +557,8 @@ private fun DrawScope.actSink(e: Float, t: Float, floorY: Float, u: Float, fade:
     // Kutil (při práci leží s hlavou ve skříňce)
     drawPlumber(sm.smooth(poseSink(e, t, left, cx, w, u), t, e), floorY, u)
     withAlpha(fade) {
-        // korpus a otevřená dvířka přes postavu (hlava je „uvnitř“)
-        val wall = Color(0xFFDCE4EC)
-        drawRect(Color(0xFF241A14), Offset(left - 2 * u, top), Size(cw + 4 * u, ch), style = Stroke(4 * u))
-        drawRect(wall, Offset(left - 1 * u, top + 1 * u), Size(6 * u, ch - 2 * u))
-        drawRect(wall, Offset(left + cw - 5 * u, top + 1 * u), Size(6 * u, ch - 2 * u))
-        drawRect(Color(0xFF9AA8B8), Offset(left, floorY - 6 * u), Size(cw, 6 * u))
-        if (doorsOpen) {
-            for (side in listOf(-1, 1)) {
-                val hx = if (side < 0) left else left + cw
-                val p = Path().apply {
-                    moveTo(hx, top + 2 * u); lineTo(hx + side * 22 * u, top + 8 * u)
-                    lineTo(hx + side * 22 * u, floorY - 4 * u); lineTo(hx, floorY - 6 * u); close()
-                }
-                drawPath(p, Brush.horizontalGradient(listOf(Color(0xFFF2F5F8), Color(0xFFC3CDD8))))
-                drawPath(p, Color(0xFF241A14), style = Stroke(1.6f * u))
-                drawCircle(Color(0xFF55606C), 1.6f * u, Offset(hx + side * 18 * u, top + 30 * u))
-            }
-        } else {
-            for (i in 0..1) {
-                drawRect(Brush.verticalGradient(listOf(Color(0xFFF2F5F8), Color(0xFFC3CDD8))), Offset(left + i * cw / 2 + 2 * u, top + 2 * u), Size(cw / 2 - 4 * u, ch - 10 * u))
-                drawRect(Color(0xFF241A14), Offset(left + i * cw / 2 + 2 * u, top + 2 * u), Size(cw / 2 - 4 * u, ch - 10 * u), style = Stroke(1.6f * u))
-            }
-        }
+        // rám skříňky a dvířka přes postavu (hlava je „uvnitř“)
+        sprite(if (doorsOpen) "drez_otevreny" else "drez_zavreny", Offset(cx, floorY), u)
     }
 }
 
@@ -676,37 +604,8 @@ private fun DrawScope.actTub(e: Float, t: Float, floorY: Float, u: Float, fade: 
     val duckHome = Offset(tx + 20 * u, top - 4 * u + 1.5f * u * sin(t * 2.5f))
     val pose = sm.smooth(poseTub(e, t, left, w, u), t, e)
     withAlpha(fade) {
-        // vana na nožičkách
-        for (fx in listOf(left + 18 * u, left + tw - 18 * u)) {
-            val foot = Path().apply {
-                moveTo(fx - 6 * u, floorY - 13 * u); cubicTo(fx - 8 * u, floorY - 4 * u, fx - 3 * u, floorY, fx + 3 * u, floorY)
-                lineTo(fx + 6 * u, floorY - 13 * u); close()
-            }
-            drawPath(foot, Color(0xFFE0B04A)); drawPath(foot, Color(0xFF241A14), style = Stroke(1.4f * u))
-        }
-        val tub = Path().apply {
-            moveTo(left, top)
-            lineTo(left + tw, top)
-            cubicTo(left + tw, top + th * 0.7f, left + tw - 16 * u, top + th, left + tw - 34 * u, top + th)
-            lineTo(left + 34 * u, top + th)
-            cubicTo(left + 16 * u, top + th, left, top + th * 0.7f, left, top)
-            close()
-        }
-        drawPath(tub, Brush.verticalGradient(listOf(Color.White, Color(0xFFC9D4DF)), startY = top, endY = top + th))
-        drawPath(tub, Color(0xFF241A14), style = Stroke(1.8f * u))
-        drawRoundRect(Color(0xFFEFF3F7), Offset(left - 4 * u, top - 4 * u), Size(tw + 8 * u, 7 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.5f * u))
-        drawRoundRect(Color(0xFF241A14), Offset(left - 4 * u, top - 4 * u), Size(tw + 8 * u, 7 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.5f * u), style = Stroke(1.6f * u))
-        // pěna
-        for (i in 0 until 9) {
-            val bx = left + 14 * u + i * 15 * u
-            val r = (5f + 2f * sin(t * 2f + i)) * u
-            drawCircle(Color.White, r, Offset(bx, top - 4 * u - (i % 3) * 2 * u))
-            drawCircle(Color(0xFFB8D8F0), r, Offset(bx, top - 4 * u - (i % 3) * 2 * u), style = Stroke(1f * u))
-        }
-        // sprcha
-        drawLine(Color(0xFF241A14), Offset(left + tw - 10 * u, top - 4 * u), Offset(left + tw - 10 * u, top - 64 * u), strokeWidth = 5 * u, cap = StrokeCap.Round)
-        drawLine(Color(0xFFDCE4EC), Offset(left + tw - 10 * u, top - 4 * u), Offset(left + tw - 10 * u, top - 64 * u), strokeWidth = 3 * u, cap = StrokeCap.Round)
-        drawArc(Color(0xFFDCE4EC), 180f, 180f, true, Offset(left + tw - 26 * u, top - 72 * u), Size(22 * u, 14 * u))
+        floorShadow(tx, floorY, 78 * u, u)
+        sprite("vana", Offset(tx, floorY), u)
         // kachnička
         when {
             e < 12.0f -> drawDuck(duckHome, 1f * u, -1f)
@@ -721,27 +620,6 @@ private fun DrawScope.actTub(e: Float, t: Float, floorY: Float, u: Float, fade: 
     drawPlumber(pose, floorY, u)
 }
 
-internal fun DrawScope.drawDuck(c: Offset, s: Float, facing: Float) {
-    val f = facing
-    val body = Path().apply {
-        moveTo(c.x - 10 * s * f, c.y)
-        cubicTo(c.x - 13 * s * f, c.y - 8 * s, c.x - 6 * s * f, c.y - 5 * s, c.x - 3 * s * f, c.y - 5 * s)
-        cubicTo(c.x + 4 * s * f, c.y - 6 * s, c.x + 10 * s * f, c.y - 4 * s, c.x + 9 * s * f, c.y + 2 * s)
-        cubicTo(c.x + 8 * s * f, c.y + 7 * s, c.x - 7 * s * f, c.y + 7 * s, c.x - 10 * s * f, c.y)
-        close()
-    }
-    drawPath(body, Brush.verticalGradient(listOf(Color(0xFFFFE066), Color(0xFFF2B705)), startY = c.y - 8 * s, endY = c.y + 7 * s))
-    drawPath(body, Color(0xFF241A14), style = Stroke(1.2f * s))
-    val head = Offset(c.x + 5 * s * f, c.y - 9 * s)
-    drawCircle(Color(0xFFFFE066), 5.5f * s, head)
-    drawCircle(Color(0xFF241A14), 5.5f * s, head, style = Stroke(1.2f * s))
-    val beak = Path().apply {
-        moveTo(head.x + 4 * s * f, head.y - 1 * s); lineTo(head.x + 10 * s * f, head.y + 0.5f * s); lineTo(head.x + 4 * s * f, head.y + 2.5f * s); close()
-    }
-    drawPath(beak, Color(0xFFF2922A)); drawPath(beak, Color(0xFF241A14), style = Stroke(1f * s))
-    drawCircle(Color(0xFF241A14), 1.2f * s, Offset(head.x + 1.5f * s * f, head.y - 1.5f * s))
-    drawCircle(Color.White, 0.5f * s, Offset(head.x + 1.2f * s * f, head.y - 1.9f * s))
-}
 
 internal fun DrawScope.drawZ(c: Offset, r: Float, color: Color) {
     val p = Path().apply {
@@ -777,14 +655,9 @@ private fun DrawScope.actLounge(e: Float, t: Float, floorY: Float, u: Float, sle
     val chairX = w * 0.34f
     val tvX = w * 0.76f
     // televize na stolku
-    val tvW = 84 * u
-    val tvH = 56 * u
-    val tvTop = floorY - 40 * u - tvH
-    drawRoundRect(Color(0xFF241A14), Offset(tvX - 40 * u, floorY - 40 * u), Size(80 * u, 40 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3 * u))
-    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF8A5A36), Color(0xFF5E3A20))), Offset(tvX - 38 * u, floorY - 38 * u), Size(76 * u, 37 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2 * u))
-    drawLine(Color(0xFF3E2716), Offset(tvX - 30 * u, floorY - 20 * u), Offset(tvX + 30 * u, floorY - 20 * u), strokeWidth = 1.5f * u)
-    drawRoundRect(Color(0xFF15191F), Offset(tvX - tvW / 2, tvTop), Size(tvW, tvH), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5 * u))
-    val scr = Rect(tvX - tvW / 2 + 5 * u, tvTop + 5 * u, tvX + tvW / 2 - 5 * u, tvTop + tvH - 5 * u)
+    floorShadow(tvX, floorY, 50 * u, u)
+    sprite("tv", Offset(tvX, floorY), u)
+    val scr = Rect(tvX - 38.5f * u, floorY - 91.6f * u, tvX + 38.5f * u, floorY - 45.6f * u)
     if (!sleep) {
         // hokej: led, mantinely, červená a modré čáry, kruhy, hráči s hokejkami a puk; obrazovka trochu bliká
         val flick = 0.92f + 0.08f * sin(t * 23f)
@@ -822,33 +695,22 @@ private fun DrawScope.actLounge(e: Float, t: Float, floorY: Float, u: Float, sle
         // záře obrazovky do pokoje
         drawCircle(Brush.radialGradient(listOf(Color(0x3360C0FF), Color.Transparent), center = scr.center, radius = 140 * u), 140 * u, scr.center)
     } else {
-        drawRect(Brush.linearGradient(listOf(Color(0xFF1C232C), Color(0xFF0E1116)), start = scr.topLeft, end = scr.bottomRight), scr.topLeft, scr.size)
-        drawLine(Color.White.copy(alpha = 0.12f), Offset(scr.left + 6 * u, scr.top + 4 * u), Offset(scr.left + 24 * u, scr.top + 22 * u), strokeWidth = 3 * u)
-        drawCircle(Color(0xFFE53935), 1.4f * u, Offset(tvX + tvW / 2 - 8 * u, tvTop + tvH - 3 * u)) // pohotovostní kontrolka
+        drawCircle(Color(0xFFE53935), 0.9f * u, Offset(tvX + 34 * u, floorY - 43.5f * u)) // pohotovostní kontrolka
     }
     // křeslo – zadní opěradlo
-    val chair = Color(0xFF9C3B2E)
-    val chairDark = Color(0xFF6A241B)
-    drawRoundRect(Color(0xFF241A14), Offset(chairX - 44 * u, floorY - 86 * u), Size(30 * u, 80 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(12 * u))
-    drawRoundRect(Brush.horizontalGradient(listOf(chairDark, chair)), Offset(chairX - 42 * u, floorY - 84 * u), Size(26 * u, 76 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(11 * u))
+    floorShadow(chairX - 8 * u, floorY, 44 * u, u)
+    sprite("kreslo_zad", Offset(chairX, floorY), u)
     // Kutil sedí
     val pose = sm.smooth(poseLounge(e, t, chairX, u, sleep), t, e)
     drawPlumber(pose, floorY - 14 * u, u)
     // sedák a područka přes nohy
-    drawRoundRect(Color(0xFF241A14), Offset(chairX - 44 * u, floorY - 30 * u), Size(70 * u, 26 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(9 * u))
-    drawRoundRect(Brush.verticalGradient(listOf(chair, chairDark)), Offset(chairX - 42 * u, floorY - 28 * u), Size(66 * u, 22 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(8 * u))
-    drawRoundRect(Color(0xFF241A14), Offset(chairX - 44 * u, floorY - 6 * u), Size(70 * u, 6 * u))
-    for (fx in listOf(chairX - 36 * u, chairX + 16 * u)) drawRect(Color(0xFF3E2716), Offset(fx, floorY - 2 * u), Size(5 * u, 4 * u))
+    sprite("kreslo_pred", Offset(chairX, floorY), u)
     // prázdné láhve u křesla (přibývají během večera)
     val bottles = if (sleep) 4 else 2
     for (i in 0 until bottles) {
         val bx = chairX + 34 * u + i * 9 * u
         val lying = sleep && i == bottles - 1
-        rotate(if (lying) 90f else 0f, Offset(bx, floorY - 3 * u)) {
-            drawRoundRect(Color(0xFF241A14), Offset(bx - 3.5f * u, floorY - 20 * u), Size(7 * u, 20 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.5f * u))
-            drawRoundRect(Color(0xFF6B4A12), Offset(bx - 2.5f * u, floorY - 19 * u), Size(5 * u, 18 * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2 * u))
-            drawRect(Color(0xFFE8D8A8), Offset(bx - 2.5f * u, floorY - 12 * u), Size(5 * u, 5 * u))
-        }
+        sprite("lahev", Offset(bx, floorY - if (lying) 3 * u else 0f), u, if (lying) 90f else 0f)
     }
 }
 

@@ -6,7 +6,7 @@ Rozměry a přípojná místa obrázků odpovídají konstantám v ui/Water.kt.
 import bpy, sys, math, os, random
 from mathutils import Vector
 
-OUT = sys.argv[1]
+OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
 NAMES = [a for a in sys.argv[2:] if not a.startswith('--')]
 DRAFT = '--draft' in sys.argv
 W = H = 0
@@ -268,4 +268,5 @@ def ikona():
 
 ALL = dict(g_kohoutek=kohoutek, g_trubka_dlouha=lambda: trubka('g_trubka_dlouha', CHROME), g_litina=lambda: trubka('g_litina', COPPER, 1044, 280, 69, 974),
            g_spojka=spojka, g_trubka_pruhledna=sklo, g_odtokova_mrizka=vpust, bg_wet=obklad, ikona=ikona)
-for n in NAMES or ALL: ALL[n]()
+if __name__ == '__main__':
+    for n in NAMES or ALL: ALL[n]()

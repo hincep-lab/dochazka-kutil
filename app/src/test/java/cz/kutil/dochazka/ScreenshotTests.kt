@@ -49,6 +49,7 @@ import java.time.LocalTime
 class ScreenshotTests {
 
     private fun shoot(name: String, prepare: (ComponentActivity) -> Unit = {}, content: @Composable () -> Unit) {
+        cz.kutil.dochazka.ui.KutilArt.loadNow(ApplicationProvider.getApplicationContext<android.app.Application>().resources)
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         prepare(activity)
         activity.setContent { DochazkaTheme { content() } }
