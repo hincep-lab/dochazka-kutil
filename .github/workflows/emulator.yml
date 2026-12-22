@@ -56,6 +56,9 @@ jobs:
             echo "ANR $m $("$ADB" logcat -d | grep -c "ANR in $P" || true)"
             ls -la s/$m.*
           done
+          "$ADB" logcat -d | grep -A4 "ANR in" | cut -c1-300 | sed "s/^/DUVOD /" || true
+          "$ADB" logcat -d | grep -iE "Davey|Skipped [0-9]+ frames" | grep -v "surfaceflinger" | cut -c1-220 | head -30 | sed "s/^/SEK /" || true
+          "$ADB" root; sleep 3; for x in $("$ADB" shell ls /data/anr | tr -d "\r"); do "$ADB" shell cat "/data/anr/$x" | tr -d "\r" | grep -A28 -E '^"(main|RenderThread)"' | cut -c1-170 | head -64 | sed "s/^/STOPA /"; done || true
           "$ADB" logcat -d | grep -iE "AndroidRuntime|RuntimeShader|SkSL|dochazka.*(E|W) " | tail -40 || true
       - name: Výpis do záznamu
         if: always()
