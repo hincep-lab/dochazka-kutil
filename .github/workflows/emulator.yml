@@ -53,7 +53,7 @@ jobs:
             ffmpeg -loglevel error -i s/$m.mp4 -vsync 0 -vf "select='gt(scene,-1)'" -frames:v 400 -q:v 4 s/${m}_%03d.jpg
             echo "SNIMKU $m: $(ls s/${m}_*.jpg | wc -l)"
           done
-          "$ADB" logcat -d | grep -iE "AndroidRuntime|RuntimeShader|SkSL|dochazka.*(E|W) " | tail -40
+          "$ADB" logcat -d | grep -iE "AndroidRuntime|RuntimeShader|SkSL|dochazka.*(E|W) " | tail -40 || true
       - name: Výpis do záznamu
         if: always()
         run: |
