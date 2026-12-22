@@ -150,7 +150,7 @@ def head(h=.014, up=.62, lo=-.60, gaze=(.18, -1, -.02), brow=0.0, browin=0.0, mo
     P, N = surface(g, base, int(700000 * nh), rng, brows); L = .095 * rng.uniform(.7, 1.2, len(P)); H = grow(P, N, L, lambda p: np.stack([np.sign(p[:, 0]) * 1.0, np.zeros(len(p)), .42 - 1.7 * np.clip(np.abs(p[:, 0]) - .15, 0, 1)], 1), np.full(len(P), .55), k=5); hair(H, hm, .0045)
     # vlasy na spáncích a vzadu
     def side(p, n): x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; earz = (y > -.12) & (y < .30) & (z < .36) & (x > .84); top = (z > .62) if hat is True else (z > 9); return (((y > -.42 - .25 * (z > .45)) & (z > -.02 - .55 * ss(.2, .6, y))) | (z > .80 - .25 * ss(-.4, -.8, y) * 0)) & ~earz & ~top & (y > -.86)
-    P, N = surface(g, base, int(120000 * nh), rng, side); T_ = P[:, 2] > .6; L = np.where(T_, .20, .16) * rng.uniform(.7, 1.15, len(P)); H = grow(P, N, L, lambda p: np.stack([p[:, 0] * .2, np.where(p[:, 2] > .55, .9, .75), np.where(p[:, 2] > .55, .25, -.75)], 1), np.where(T_, .30, .35), clump=.4); i = rng.random(len(H)) < .84; hair(H[i], hm, .0045); hair(H[~i], hm2, .0045)
+    P, N = surface(g, base, int(120000 * nh), rng, side); T_ = P[:, 2] > .6; L = np.where(T_, .20, .16) * rng.uniform(.7, 1.15, len(P)); H = grow(P, N, L, (lambda p: np.stack([p[:, 0] * .2, .8 + 0 * p[:, 2], -.75 + 1.0 * ss(.15, 1.1, p[:, 2])], 1)) if hat is False else (lambda p: np.stack([p[:, 0] * .2, np.where(p[:, 2] > .55, .9, .75), np.where(p[:, 2] > .55, .25, -.75)], 1)), np.where(T_, .30, .35), clump=.4); i = rng.random(len(H)) < .84; hair(H[i], hm, .0045); hair(H[~i], hm2, .0045)
     if hat == 'shadow':      # čepice jen vrhá stín, kreslí se zvlášť
         n0 = set(bpy.data.objects); beanie(h * 1.6)
         for o in set(bpy.data.objects) - n0: o.visible_camera = False

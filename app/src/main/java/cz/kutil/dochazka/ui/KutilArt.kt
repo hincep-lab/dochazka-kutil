@@ -127,7 +127,7 @@ internal fun DrawScope.drawPlumber(p: Pose, floorY: Float, u: Float) {
                         sprite("kybl_hlava", head, u, nod)
                     } else {
                         sprite(headOfPose(p, t), head, u * HEAD_K, nod)
-                        if (p.capLift <= 0.5f) sprite("cepice", head, u * HEAD_K, nod)
+                        sprite(if (p.capLift <= 0.5f) "cepice" else "vlasy", head, u * HEAD_K, nod)
                     }
                     if (p.wet) for (i in 0 until 3) {
                         val q = (t * 0.7f + i * 0.33f) % 1f

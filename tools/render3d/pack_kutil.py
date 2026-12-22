@@ -12,6 +12,11 @@ tot = mem = 0; rows = []
 for n, b in R.items():
     im = Image.open(f'{IN}/k_{n}.png').convert('RGBA'); w, h = im.size
     assert abs(w - (b[2] - b[0]) * kutil.PPU) < 2, (n, w, 'jen návrhová kvalita')
+    if n == 'vlasy':
+        a = im.getchannel('A'); px = a.load()
+        for x in range(w):
+            for y in range(h): k = (-2.6 - .11 * (x / kutil.PPU + b[0] + 12)) - (y / kutil.PPU + b[1]); px[x, y] = round(px[x, y] * max(0, min(1, k / 1.2 + .5)))
+        im.putalpha(a)
     if n == 'paze':      # rameno se rozplyne do košile, ať není vidět šev
         a = im.getchannel('A'); im.putalpha(Image.composite(a, Image.new('L', a.size), Image.frombytes('L', (1, h), bytes(max(0, min(255, round((y / kutil.PPU + b[1] + 6) / 6.5 * 255))) for y in range(h))).resize((w, h))))
     bb = im.getchannel('A').point(lambda v: 255 if v > 3 else 0).getbbox(); bb = (max(0, bb[0] - 2), max(0, bb[1] - 2), min(w, bb[2] + 2), min(h, bb[3] + 2))

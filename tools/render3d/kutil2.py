@@ -17,6 +17,8 @@ def cap(whole=False):
     if whole: H.turn(HY); return
     g = H.G((-1.1, -1.1, -.6), (1.1, 1.1, 1.3), .03); d, _ = H.face_sdf(g); o = H.mesh(g, d + .01, None, 'maska'); o.is_holdout = True; H.turn(HY)
 R = {'trup': (part(lambda: (T.trup(), T.stin()), 38), (-26, -68, 27, -17), 10), 'stehno': (part(T.stehno, 20), (-9, -8, 9, 22), 10), 'lytko': (part(T.lytko, 20), (-8, -7, 8, 14), 10), 'bota': (part(T.bota, -14), (-8, -8, 16, 10), 10), 'paze': (part(T.paze, 0), (-8, -7, 8, 15), 10), 'pest': (part(T.predlokti, 0), (-6, -5, 8, 21), 10), 'palec': (part(lambda: T.predlokti('palec'), 0), (-6, -5, 11, 21), 10), 'hasak': (part(T.hasak, 14), (-10, -9, 6, 29), 10), 'cepice': (cap, (-15, -19, 16, 0), HU), 'cepice_cela': (lambda: cap(True), (-15, -19, 16, 0), HU)}
+def vlasy(): frame(); H.head(h=.0125 * T.Q[0], mouth='smile', hat=False, **EY['fwd']); H.turn(HY)
+R['vlasy'] = (vlasy, (-16, -19, 17, 16), HU)      # temeno bez čepice, kreslí se přes hlavu
 for e in EY:
     for m in ('calm', 'grin', 'sad'): R[f'hlava_{e}_{m}'] = (head(e, m), (-16, -19, 17, 16), HU)
 if __name__ == '__main__':
