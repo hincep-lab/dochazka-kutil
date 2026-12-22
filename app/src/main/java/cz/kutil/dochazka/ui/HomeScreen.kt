@@ -234,7 +234,7 @@ fun HomeScreen(
                         PanelValue(
                             "Odpracováno", formatHoursMinutes(worked), Modifier.weight(1.3f), big,
                             note = if (liveOver > 0) "z toho přesčas ${WorkCalc.formatHm(liveOver)} h" else if (over) "víc než 8 h – nádoba přetéká" else "nádoba plná z ${(worked * 100 / (8 * 3_600_000L)).coerceAtMost(100)} %",
-                            valueColor = Color(0xFF8CF27A),
+                            valueColor = Color(0xFFBDF3D2),
                         )
                     }
                 }

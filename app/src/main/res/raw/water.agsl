@@ -1,0 +1,246 @@
+// Voda v nádobě: hladina v perspektivě, Fresnelovy odlesky, lom světla, dopad kapky, proud z kohoutku.
+// Všechny délky v dp, čas v sekundách. Vlny mají periodu 180 dp a 4 s (kvůli smyčkám pro widget).
+uniform float2 res;      // velikost v px
+uniform float den;       // px na dp
+uniform float2 org;      // posun počátku v dp
+uniform float t;
+uniform float surf;      // klidová hladina u předního skla
+uniform float flow;      // 0 = kape, 1 = teče proud
+uniform float nx;        // osa kohoutku
+uniform float since;     // sekundy od dopadu kapky (záporné = zatím nedopadla)
+uniform float dropY;     // střed padající kapky (< -50 = žádná)
+uniform float form;      // 0..1 velikost kapky visící na ústí (0 = žádná)
+uniform float warm;      // 1 = čeká na potvrzení (jantarové světlo)
+uniform float part;      // 0 = vše, 1 = jen hladina (widget), 2 = okolí dopadu (widget), 3 = jen kapka / proud
+uniform float calm;      // 1 = bez vlastních vln (krátké smyčky pro widget)
+
+const float TILT = 0.36;
+const float DEPTH = 36.0;
+const float K = 0.0349066;
+const float W = 1.5707963;
+
+float ring(float d, float s, float a) {
+    if (s <= 0.0) return 0.0;
+    float ph = d - 44.0 * s;
+    float sg = 5.0 + 11.0 * s;
+    return a * exp(-1.55 * s) * exp(-ph * ph / (2.0 * sg * sg)) * cos(ph * 0.62) / sqrt(1.0 + d * 0.05);
+}
+
+float height(float2 p) {
+    float a = (0.75 + 0.75 * flow) * (1.0 - calm);
+    float h = a * (0.60 * sin(K * p.x + W * t + p.y * 0.05)
+                 + 0.38 * sin(2.0 * K * p.x - W * t + p.y * 0.09 + 1.1)
+                 + 0.10 * sin(5.0 * K * p.x + 2.0 * W * t - p.y * 0.13)
+                 + 0.022 * sin(9.0 * K * p.x - 3.0 * W * t + p.y * 0.30 + 0.7));
+    float d = length(float2(p.x - nx, p.y - DEPTH * 0.5));
+    h += ring(d, since, 2.9) + ring(d, since - 0.80, 0.9);
+    if (since > 0.0) h -= 3.4 * exp(-d * d / 16.0) * exp(-since * 11.0);
+    if (flow > 0.12) h += flow * (1.15 * exp(-d * 0.055) * sin(d * 0.58 - 8.0 * W * t) - 1.2 * exp(-d * d / 22.0));
+    return h;
+}
+
+float3 light() { return mix(float3(0.78, 0.92, 1.0), float3(1.0, 0.84, 0.58), warm); }
+
+// tmavá koupelna s měkkým stropním světlem a dvěma okny
+float3 env(float3 r, float x) {
+    float up = clamp(r.y, 0.0, 1.0);
+    float3 c = mix(mix(float3(0.010, 0.035, 0.085), float3(0.09, 0.045, 0.015), warm), mix(float3(0.13, 0.34, 0.60), float3(0.55, 0.33, 0.12), warm), smoothstep(0.05, 0.95, up));
+    float ax = r.x + x * 0.0035;
+    float win = smoothstep(0.22, 0.52, up) * (1.0 - smoothstep(0.55, 0.88, up)) * (smoothstep(-0.70, -0.32, ax) - smoothstep(-0.08, 0.28, ax) + 0.5 * (smoothstep(0.38, 0.56, ax) - smoothstep(0.66, 0.90, ax)));
+    return c + light() * win * 1.35;
+}
+
+float3 deepColor(float dd) {
+    float k = 1.0 - exp(-dd * 0.024);
+    float3 a = mix(float3(0.030, 0.215, 0.385), float3(0.44, 0.24, 0.06), warm);
+    float3 b = mix(float3(0.008, 0.055, 0.140), float3(0.13, 0.06, 0.015), warm);
+    return mix(a, b, k);
+}
+
+float caustic(float2 p, float tm) {
+    float2 q = p * 0.052 - 250.0;
+    float2 i = q;
+    float c = 1.0;
+    for (int n = 0; n < 5; n++) {
+        float f = tm * (1.0 - 3.2 / float(n + 1));
+        i = q + float2(cos(f - i.x) + sin(f + i.y), sin(f - i.y) + cos(f + i.x));
+        c += 1.0 / length(float2(q.x / (sin(i.x + f) / 0.005), q.y / (cos(i.y + f) / 0.005)));
+    }
+    c = 1.17 - pow(c / 5.0, 1.4);
+    return clamp(pow(abs(c), 8.0), 0.0, 1.0);
+}
+
+float smin(float a, float b, float k) {
+    float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+    return mix(b, a, h) - k * h * (1.0 - h);
+}
+
+// tekutina nad hladinou: (sdf, místní poloměr, 0 = kapka / 1 = sloupec)
+float3 liquid(float2 p) {
+    float ys = surf - DEPTH * 0.5 * TILT;
+    float d = 1000.0;
+    float r = 3.0;
+    float col = 0.0;
+    if (form > 0.0) {                                  // kapka visící na ústí
+        float R = 0.8 + 2.6 * form;
+        float cy = 4.0 + R * 0.4 + 5.5 * form * form;
+        float a = length(p - float2(nx, cy)) - R;
+        float neck = max(abs(p.x - nx) - mix(3.4, 1.0, clamp((p.y - 3.0) / (cy - 2.0), 0.0, 1.0)) * (0.35 + 0.65 * form), max(p.y - cy, 1.0 - p.y));
+        d = smin(a, neck, 2.4); r = R;
+    }
+    if (dropY > -50.0) {                               // padající kapka, za letu se jemně chvěje
+        float s = 1.0 + 0.10 * sin(dropY * 0.25);
+        float2 q = p - float2(nx, dropY);
+        d = min(d, (length(q * float2(s, 1.0 / s)) - 3.3)); r = 3.3;
+    }
+    if (since > 0.0 && since < 1.1) {
+        float u = (since - 0.09) / 0.50;               // výtrysk po dopadu
+        if (u > 0.0 && u < 1.0) {
+            float H = 17.0 * 4.0 * u * (1.0 - u) * (1.15 - 0.3 * u);
+            float up = ys + 1.0 - p.y;
+            float w = 1.05 + 4.2 * exp(-up * 0.42) * (1.0 - u * 0.6) + 0.8 * smoothstep(H * 0.55, H, up);
+            float j = max(abs(p.x - nx) - w, up - H);
+            j = max(j, -up - 1.4 * sqrt(max(1.0 - (p.x - nx) * (p.x - nx) / (w * w), 0.0)));
+            float tip = length(p - float2(nx, ys + 1.0 - H)) - 1.75;
+            j = smin(j, tip, 1.8);
+            if (j < d) { d = j; r = max(w, 1.4); col = 0.6; }
+        }
+        float v = since - 0.26;                        // kapička, která se z výtrysku utrhne
+        if (v > 0.0 && v < 0.54) {
+            float b = length(p - float2(nx + 1.2 * v, ys - 17.0 - 62.0 * v + 172.0 * v * v)) - 1.65;
+            if (b < d) { d = b; r = 1.65; col = 0.0; }
+        }
+        for (int i = 0; i < 6; i++) {                  // korunka z drobných kapek
+            float fi = float(i);
+            float an = fi * 1.047 + 0.4;
+            float vx = cos(an) * (34.0 + 7.0 * sin(fi * 2.3));
+            float vy = 58.0 + 13.0 * sin(fi * 4.1);
+            float2 c = float2(nx + vx * since, ys - vy * since + 260.0 * since * since - sin(an) * 9.0 * since);
+            float b = length(p - c) - (1.05 - 0.75 * since + 0.25 * sin(fi * 5.0));
+            if (since < 0.27 && b < d) { d = b; r = 1.0; col = 0.0; }
+        }
+    }
+    if (flow > 0.12) {                                 // proud: nahoře širší, dole se zužuje a vlní
+        float k = clamp((flow - 0.12) / 0.6, 0.0, 1.0);
+        float v = clamp((p.y - 2.0) / max(ys - 2.0, 1.0), 0.0, 1.0);
+        float w = (mix(4.6, 2.9, sqrt(v)) + 0.32 * v * sin(p.y * 0.34 - 16.0 * W * t) + 0.20 * v * sin(p.y * 0.81 - 24.0 * W * t)) * (0.35 + 0.65 * k);
+        w += 2.6 * exp(-(ys + 1.0 - p.y) * 0.55);
+        float s = max(abs(p.x - nx - 0.25 * v * sin(p.y * 0.12 - 8.0 * W * t)) - w, max(1.5 - p.y, p.y - ys - 1.0));
+        if (s < d) { d = s; r = w; col = 1.0; }
+    }
+    return float3(d, r, col);
+}
+
+float4 shadeLiquid(float2 p, float aa) {
+    float3 l = liquid(p);
+    if (l.x > aa) return float4(0.0);
+    float e = 0.35;
+    float2 g = float2(liquid(p + float2(e, 0.0)).x - liquid(p - float2(e, 0.0)).x, liquid(p + float2(0.0, e)).x - liquid(p - float2(0.0, e)).x);
+    g /= max(length(g), 0.001);
+    float q = clamp(1.0 + l.x / l.y, 0.0, 1.0);
+    float3 n = float3(g * q, sqrt(max(1.0 - q * q, 0.0)));
+    float fr = 0.03 + 0.97 * pow(1.0 - n.z, 3.0);
+    // kapka je čočka: dole soustředí světlo shora, nahoře je tmavá
+    float3 body = mix(float3(0.045, 0.17, 0.32), float3(0.50, 0.78, 0.95), smoothstep(-0.25, 0.95, n.y + 0.25 * n.x));
+    if (flow > 0.12) {
+        float s = sin(p.y * 0.55 - 24.0 * W * t + n.x * 3.0) * 0.5 + 0.5;
+        body = mix(float3(0.10, 0.30, 0.50), float3(0.62, 0.86, 0.98), 0.22 + 0.45 * s * s * (1.0 - abs(n.x)));
+    }
+    body = mix(body, body * float3(1.25, 0.95, 0.65), warm);
+    float2 hd = n.xy - float2(-0.40, -0.46);           // okno odražené v kapce
+    float spot = exp(-hd.x * hd.x * 26.0 - hd.y * hd.y * 14.0) + 0.35 * exp(-dot(n.xy - float2(0.45, 0.52), n.xy - float2(0.45, 0.52)) * 16.0);
+    float line = exp(-(n.x + 0.45) * (n.x + 0.45) * 38.0) * (0.72 + 0.28 * sin(p.y * 0.42 - 16.0 * W * t));
+    float hi = mix(spot, line, l.z);
+    float hi2 = 0.30 * l.z * exp(-(n.x - 0.62) * (n.x - 0.62) * 70.0);
+    float3 c = body + light() * (hi * 0.95 + hi2) + fr * float3(0.16, 0.34, 0.52);
+    c *= mix(1.0, 0.55, smoothstep(0.80, 1.0, q) * (1.0 - smoothstep(0.0, 0.6, abs(n.y) * n.y)));
+    float al = clamp(0.5 - l.x / aa, 0.0, 1.0) * mix(0.80, 0.97, clamp(fr + hi, 0.0, 1.0));
+    return float4(min(c, 1.0) * al, al);
+}
+
+half4 main(float2 fc) {
+    float2 p = fc / den + org;
+    float aa = 1.0 / den;
+    float4 o = float4(0.0);
+    float yf = surf - height(float2(p.x, 0.0));
+    float want = surf - p.y;
+    float z = DEPTH + 10.0;
+    if (want > -8.0 && want < DEPTH * TILT + 8.0) {
+        float z0 = 0.0;
+        float f0 = height(float2(p.x, 0.0)) - want;
+        for (int i = 1; i <= 12; i++) {
+            float z1 = DEPTH * float(i) / 12.0;
+            float f1 = z1 * TILT + height(float2(p.x, z1)) - want;
+            if (f1 >= 0.0 && z > DEPTH + 5.0) z = z0 + (z1 - z0) * clamp(-f0 / max(f1 - f0, 0.0001), 0.0, 1.0);
+            z0 = z1; f0 = f1;
+        }
+        if (z > DEPTH + 5.0) z = DEPTH - f0 / TILT;
+    }
+    float dd = p.y - yf;
+    if (dd < 0.0 && z < DEPTH + 2.0 && z > -3.0) {
+        // hladina
+        float2 s = float2(p.x, clamp(z, 0.0, DEPTH));
+        float e = 0.4;
+        float hx = (height(s + float2(e, 0.0)) - height(s - float2(e, 0.0))) / (2.0 * e);
+        float hz = (height(s + float2(0.0, e)) - height(s - float2(0.0, e))) / (2.0 * e);
+        float3 n = normalize(float3(-hx * 1.5, 1.0, -hz * 1.5));
+        float3 v = float3(0.0, 0.339, -0.941);
+        float nv = clamp(dot(n, v), 0.0, 1.0);
+        float3 r = reflect(-v, n);
+        float fr = 0.03 + 0.97 * pow(1.0 - nv, 4.0);
+        float3 under = deepColor(5.0 + s.y * 0.6) * (0.95 + 0.6 * clamp(hz * 2.0 + hx, -0.6, 1.0));
+        float3 c = mix(under, env(r, p.x - 120.0), clamp(fr * 1.5, 0.0, 1.0));
+        float sp = pow(clamp(dot(r, normalize(float3(-0.22, 0.52, 0.82))), 0.0, 1.0), 90.0);
+        c += light() * sp * 0.9;
+        float far = smoothstep(DEPTH, DEPTH - 9.0, z);
+        c = mix(c * 0.75 + 0.05, c, far);
+        // pěna v místě, kam dopadá proud
+        float dn = length(float2(s.x - nx, (s.y - DEPTH * 0.5) * 0.9));
+        c = mix(c, float3(0.86, 0.95, 1.0), flow * 0.55 * smoothstep(9.0, 2.0, dn + 1.6 * sin(s.x * 1.9 + t * 4.0 * W) * sin(s.y * 1.3 - t * 4.0 * W)));
+        c += light() * exp(-dd * dd * 5.0) * 0.35;     // meniskus z horní strany
+        float al = smoothstep(DEPTH + 1.6, DEPTH - 1.0, z) * 0.95;
+        o = float4(min(c, 1.0) * al, al);
+    } else if (dd >= 0.0) {
+        float3 c = deepColor(dd);
+        float full = part < 0.5 ? 1.0 : 0.0;
+        if (part < 0.5) {
+            float sl = height(float2(p.x + 0.5, 0.0)) - height(float2(p.x - 0.5, 0.0));
+            float ca = caustic(float2(p.x + sl * 13.0, dd * 1.25 + 40.0), t * 0.42 + 9.0);
+            c += light() * ca * (0.10 + 0.34 * exp(-dd * 0.014));
+        }
+        float sx = p.x + dd * 0.30;                    // šikmé paprsky světla pod hladinou
+        float ry = pow(0.5 + 0.5 * sin(2.0 * K * sx + 1.6 * sin(K * sx + W * t)), 3.0) + 0.6 * pow(0.5 + 0.5 * sin(5.0 * K * sx - 1.2 * sin(2.0 * K * sx - W * t)), 4.0);
+        c += light() * ry * 0.13 * exp(-dd * 0.030) * smoothstep(0.0, 6.0, dd);
+        c += light() * 0.20 * exp(-dd * 0.35);         // odraz spodní strany hladiny
+        c *= 1.0 - 0.34 * exp(-(dd - 2.1) * (dd - 2.1) * 0.9);
+        float gl = 0.45 + 0.55 * sin(K * p.x * 2.0 + 1.0 + W * t);
+        c += light() * exp(-dd * dd * 2.2) * (0.38 + 0.42 * gl * gl);   // meniskus na skle
+        if (flow > 0.12 || (since > 0.05 && since < 1.6)) {              // bublinky stržené pod hladinu
+            for (int i = 0; i < 9; i++) {
+                float fi = float(i);
+                float life = fract((flow > 0.12 ? t : since * 0.62) + (flow > 0.12 ? fi * 0.618 : 0.0));
+                if (flow <= 0.12 && i > 3) continue;
+                float bx = nx + sin(fi * 2.4) * (3.0 + 9.0 * life) + sin(t * W * 4.0 + fi) * 0.8;
+                float deep = (6.0 + 15.0 * fract(fi * 0.37)) * sin(3.1416 * min(life * 1.15, 1.0));
+                float br = 0.65 + 0.75 * fract(fi * 0.71);
+                float2 q = (p - float2(bx, surf + 1.0 + deep)) / br;
+                float bl = length(q);
+                float fade = (1.0 - life) * (flow > 0.12 ? flow : 0.8);
+                float rim = smoothstep(0.55, 0.95, bl) * smoothstep(1.15, 0.95, bl);
+                c += light() * fade * (rim * 0.30 * (0.6 - 0.6 * q.y) + 0.75 * smoothstep(0.42, 0.0, length(q - float2(-0.35, -0.4))));
+            }
+        }
+        float al = part < 0.5 ? 0.96 : 0.96 * smoothstep(16.0, 7.0, dd);
+        o = float4(min(c, 1.0) * al, al);
+    }
+    if (part > 2.5) o = float4(0.0);
+    if (part < 0.5 || part > 1.5) {
+        float4 l = shadeLiquid(p, aa * 1.3);
+        o = l + o * (1.0 - l.a);
+        if (part > 1.5 && part < 2.5) {                              // okolí dopadu se do hladiny widgetu vmísí měkkým okrajem
+            float m = l.a + (1.0 - l.a) * smoothstep(1.0, 0.55, length(float2(p.x - nx, 0.0)) / 46.0);
+            o *= m;
+        }
+    }
+    return half4(o);
+}

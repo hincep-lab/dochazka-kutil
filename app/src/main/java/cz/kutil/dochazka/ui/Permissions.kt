@@ -15,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -145,9 +144,9 @@ fun SectionCard(
         ) {
             if (iconRes != null) {
                 Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Brush.linearGradient(listOf(Color(0xFF5AA9FF), Ind.blueDeep))),
+                    Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Ind.tonal),
                     contentAlignment = Alignment.Center,
-                ) { Icon(painterResource(iconRes), null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+                ) { Icon(painterResource(iconRes), null, tint = Ind.blueLight, modifier = Modifier.size(22.dp)) }
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {

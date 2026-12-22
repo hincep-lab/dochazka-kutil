@@ -191,29 +191,39 @@ fun WaterPanel(
 ) {
     val shape = RoundedCornerShape(22.dp)
     val tint = when (tone) {
-        GlassTone.WORKING -> Color(0xFF1C4C86)
+        GlassTone.WORKING -> Color(0xFF16324F)
         GlassTone.PENDING -> Color(0xFF7A4A12)
-        GlassTone.IDLE -> Color(0xFF1A3558)
+        GlassTone.IDLE -> Color(0xFF152A44)
     }
     val lvl by animateFloatAsState(level.coerceIn(0f, 1.5f), tween(if (animate) 1500 else 0), label = "level")
     val caustics = ImageBitmap.imageResource(R.drawable.water_caustics)
+    val fx = rememberWaterFx()
     Box(
         modifier
             .fillMaxWidth()
             // přetékání nad 8 hodin: kreslí se přes okraj panelu i pod něj
             .drawWithContent {
                 drawContent()
-                if (lvl > 1f && tone == GlassTone.WORKING) drawOverflow(clock.value, animate, ((lvl - 1f) * 4f).coerceIn(0.35f, 1f))
+                if (fx == null && lvl > 1f && tone == GlassTone.WORKING) drawOverflow(clock.value, animate, ((lvl - 1f) * 4f).coerceIn(0.35f, 1f))
             },
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .shadow(14.dp, shape, ambientColor = Color(0xFF4FA8FF), spotColor = Color.Black)
+                .shadow(14.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.92f), Color(0xF00B1A31))))
-                .drawBehind { drawWater(clock.value, water, lvl, animate, tone, caustics, drip) }
-                .border(1.5.dp, Brush.verticalGradient(listOf(Color(0xCCBFE3FF), Color(0x5582B8F0), Color(0x88BFE3FF))), shape),
+                .drawBehind {
+                    if (fx != null && android.os.Build.VERSION.SDK_INT >= 33) {
+                        // v 8 hodinách je nádoba plná po okraj (hladina v perspektivě zabere nahoře 14 dp)
+                        val low = 9f * density
+                        val surf = size.height - low - (size.height - low - 15f * density) * min(lvl, 1f)
+                        fx.drawWater(this, if (animate) clock.value else 0f, surf, size.width - FaucetNozzleFromEnd.toPx(), water.flow, tone == GlassTone.PENDING, animate, drip)
+                    } else {
+                        drawWater(clock.value, water, lvl, animate, tone, caustics, drip)
+                    }
+                }
+                .border(1.dp, Brush.verticalGradient(listOf(Color(0x99E4F2FF), Color(0x3382B8F0), Color(0x55BFE3FF))), shape),
         ) {
             // skleněný lesk nahoře
             Box(Modifier.fillMaxWidth().height(36.dp).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent))))
@@ -599,6 +609,7 @@ fun OverflowOverlay(
     val k by animateFloatAsState(if (overflowing) 1f else 0f, tween(if (animate) 2200 else 0), label = "overflow")
     val grate = ImageBitmap.imageResource(R.drawable.g_odtokova_mrizka)
     var origin by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
+    val fx = rememberWaterFx()
     Canvas(
         modifier.onGloballyPositioned { origin = it.positionInRoot() },
     ) {
@@ -613,6 +624,14 @@ fun OverflowOverlay(
         // vpusť nad začátkem pramínku (nemělo by nastat) = jako by nebyla vidět: voda teče jen dolů
         val drainBelow = drain.y > startY + 40 * u
         val water = Color(0xFF6CC4FF)
+        if (fx != null && !drainOnly && android.os.Build.VERSION.SDK_INT >= 33) {
+            if (k > 0.01f) {
+                val end = if (drainBelow) min(size.height + 20 * u, drain.y + 4 * u) else size.height + 20 * u
+                fx.drawRivulet(this, t, r.left + 3 * u, r.top + 8 * u, end, k, 1.3f)
+                fx.drawRivulet(this, t, r.right - 3 * u, r.top + 8 * u, end, k, 4.1f)
+            }
+            return@Canvas
+        }
         // pramínky: od rohů nádoby dolů a pak do vpusti (jen při přesčasu)
         if (!drainOnly && k > 0.01f) for ((i, x0) in listOf(r.left + 6 * u, r.right - 6 * u).withIndex()) {
             if (i == 2 && k < 0.6f) continue
@@ -678,11 +697,14 @@ fun OverflowOverlay(
 fun DrainFloor(clock: State<Float>, overflowing: Boolean, animate: Boolean, bounds: PanelBounds, modifier: Modifier = Modifier) {
     val k by animateFloatAsState(if (overflowing) 1f else 0f, tween(if (animate) 2200 else 0), label = "drainWater")
     val grate = ImageBitmap.imageResource(R.drawable.g_odtokova_mrizka)
+    val fx = rememberWaterFx()
     Canvas(modifier.fillMaxWidth().height(90.dp).onGloballyPositioned { bounds.rect = it.unclippedBoundsInRoot() }) {
         val u = density
         val t = if (animate) clock.value else 0f
         val c = Offset(size.width / 2, size.height / 2)
-        if (k > 0.01f) {
+        if (fx != null && android.os.Build.VERSION.SDK_INT >= 33) {
+            fx.drawPuddle(this, t, 0f, c.y - 36 * u, size.width, 72 * u, k)
+        } else if (k > 0.01f) {
             drawOval(
                 Brush.radialGradient(listOf(Color(0x9954B6FF), Color(0x3340A0FF), Color.Transparent), center = c, radius = 90 * u * k),
                 Offset(c.x - 90 * u * k, c.y - 18 * u * k), Size(180 * u * k, 36 * u * k),

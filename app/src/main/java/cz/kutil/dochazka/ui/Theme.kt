@@ -42,7 +42,9 @@ object Ind {
     /** Oranžový text na skleněné kartě. */
     val amberText = Color(0xFFFFC46B)
     val blue = Color(0xFF6DB3FF)
-    val blueDeep = Color(0xFF2F6FE0)
+    val blueDeep = Color(0xFF2B5F9E)
+    /** Tlumené podbarvení ikon. */
+    val tonal = Color(0x33689FD6)
     /** Víkendy, svátky a chybové texty na tmavé kartě. */
     val redLight = Color(0xFFFF8F86)
     val blueLight = Color(0xFF9FC5FF)

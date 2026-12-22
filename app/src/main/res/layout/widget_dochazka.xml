@@ -22,13 +22,12 @@
             android:layout_height="match_parent"
             android:layout_marginTop="26dp"
             android:background="@drawable/widget_glass"
-            android:clipToOutline="true">
+            android:clipToOutline="true"
+            android:clipChildren="true">
 
-            <!-- kapka / proud z kohoutku (padá až k hladině, pod vodou je schovaná) -->
+            <!-- Voda: snímky ze stejného shaderu jako v aplikaci (tools/render3d/widget_frames.py) -->
             <ProgressBar
                 android:id="@+id/w_drip"
-                android:layout_width="24dp"
-                android:layout_height="match_parent"
                 android:indeterminate="true"
                 android:indeterminateOnly="false"
                 android:indeterminateDrawable="@drawable/widget_drip"
@@ -36,11 +35,10 @@
                 android:indeterminateTintMode="multiply"
                 android:minWidth="1dp" android:maxWidth="2000dp"
                 android:minHeight="1dp" android:maxHeight="2000dp"
-                android:layout_gravity="end" android:layout_marginEnd="43dp" />
+                android:layout_width="16dp" android:layout_height="20dp"
+                android:layout_gravity="top|end" android:layout_marginEnd="46dp" />
             <ProgressBar
                 android:id="@+id/w_stream"
-                android:layout_width="12dp"
-                android:layout_height="match_parent"
                 android:indeterminate="true"
                 android:indeterminateOnly="false"
                 android:indeterminateDrawable="@drawable/widget_stream"
@@ -48,13 +46,15 @@
                 android:indeterminateTintMode="multiply"
                 android:minWidth="1dp" android:maxWidth="2000dp"
                 android:minHeight="1dp" android:maxHeight="2000dp"
-                android:layout_gravity="end" android:layout_marginEnd="49dp" android:visibility="gone" />
+                android:layout_width="14dp" android:layout_height="match_parent"
+                android:layout_gravity="end" android:layout_marginEnd="47dp" android:visibility="gone" />
 
-            <!-- voda: výška podle odpracované doby (weightSum se mění z widgetu) -->
+            <!-- výška podle odpracované doby (weightSum se mění z widgetu) -->
             <LinearLayout
                 android:id="@+id/w_level"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:clipChildren="false"
                 android:gravity="bottom"
                 android:orientation="vertical"
                 android:weightSum="10">
@@ -63,18 +63,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
-                    android:minHeight="14dp">
+                    android:clipChildren="false">
 
                     <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:layout_marginTop="9dp"
+                        android:layout_marginTop="16dp"
                         android:background="@drawable/widget_water_body" />
 
                     <ProgressBar
                 android:id="@+id/w_wave"
-                android:layout_width="match_parent"
-                android:layout_height="14dp"
                 android:indeterminate="true"
                 android:indeterminateOnly="false"
                 android:indeterminateDrawable="@drawable/widget_wave"
@@ -82,18 +80,15 @@
                 android:indeterminateTintMode="multiply"
                 android:minWidth="1dp" android:maxWidth="2000dp"
                 android:minHeight="1dp" android:maxHeight="2000dp"
-                 />
-                    <ImageView
+                android:layout_width="match_parent" android:layout_height="32dp" />
+                    <FrameLayout
                         android:id="@+id/w_wave_static"
                         android:layout_width="match_parent"
-                        android:layout_height="14dp"
-                        android:scaleType="fitXY"
-                        android:src="@drawable/widget_wave"
+                        android:layout_height="32dp"
+                        android:background="@drawable/widget_wave_still"
                         android:visibility="gone" />
                     <ProgressBar
                 android:id="@+id/w_ripple"
-                android:layout_width="64dp"
-                android:layout_height="16dp"
                 android:indeterminate="true"
                 android:indeterminateOnly="false"
                 android:indeterminateDrawable="@drawable/widget_ripple"
@@ -101,11 +96,10 @@
                 android:indeterminateTintMode="multiply"
                 android:minWidth="1dp" android:maxWidth="2000dp"
                 android:minHeight="1dp" android:maxHeight="2000dp"
-                android:layout_gravity="end" android:layout_marginEnd="23dp" android:layout_marginTop="2dp" />
+                android:layout_width="104dp" android:layout_height="62dp"
+                android:layout_gravity="top|end" android:layout_marginEnd="2dp" android:layout_marginTop="-30dp" />
                     <ProgressBar
                 android:id="@+id/w_foam"
-                android:layout_width="64dp"
-                android:layout_height="16dp"
                 android:indeterminate="true"
                 android:indeterminateOnly="false"
                 android:indeterminateDrawable="@drawable/widget_foam"
@@ -113,14 +107,19 @@
                 android:indeterminateTintMode="multiply"
                 android:minWidth="1dp" android:maxWidth="2000dp"
                 android:minHeight="1dp" android:maxHeight="2000dp"
-                android:layout_gravity="end" android:layout_marginEnd="23dp" android:layout_marginTop="2dp" android:visibility="gone" />
+                android:layout_width="104dp" android:layout_height="62dp"
+                android:layout_gravity="top|end" android:layout_marginEnd="2dp" android:layout_marginTop="-30dp" android:visibility="gone" />
                 </FrameLayout>
             </LinearLayout>
 
-            <ProgressBar
+            <!-- přesčas: pramínky po stranách -->
+            <FrameLayout
                 android:id="@+id/w_over"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:visibility="gone">
+                <ProgressBar
+                android:id="@+id/w_over_l"
                 android:indeterminate="true"
                 android:indeterminateOnly="false"
                 android:indeterminateDrawable="@drawable/widget_overflow"
@@ -128,7 +127,18 @@
                 android:indeterminateTintMode="multiply"
                 android:minWidth="1dp" android:maxWidth="2000dp"
                 android:minHeight="1dp" android:maxHeight="2000dp"
-                android:visibility="gone" />
+                android:layout_width="14dp" android:layout_height="match_parent" android:layout_gravity="start" />
+                <ProgressBar
+                android:id="@+id/w_over_r"
+                android:indeterminate="true"
+                android:indeterminateOnly="false"
+                android:indeterminateDrawable="@drawable/widget_overflow"
+                android:indeterminateTint="#FFFFFFFF"
+                android:indeterminateTintMode="multiply"
+                android:minWidth="1dp" android:maxWidth="2000dp"
+                android:minHeight="1dp" android:maxHeight="2000dp"
+                android:layout_width="14dp" android:layout_height="match_parent" android:layout_gravity="end" />
+            </FrameLayout>
 
             <FrameLayout
                 android:layout_width="match_parent"
@@ -142,7 +152,7 @@
                 android:layout_height="match_parent"
                 android:gravity="center_vertical"
                 android:orientation="vertical"
-                android:paddingStart="26dp"
+                android:paddingStart="18dp"
                 android:paddingEnd="72dp">
 
                 <TextView
@@ -169,7 +179,7 @@
                     android:textStyle="bold"
                     android:fontFeatureSettings="tnum"
                     android:includeFontPadding="false"
-                    android:textColor="#8CF27A"
+                    android:textColor="#D9F7E6"
                     android:textSize="27sp"
                     android:visibility="gone" />
 

@@ -323,9 +323,9 @@ enum class ActionKind { GO, STOP, ACCENT, METAL, GLASS }
 private class BtnStyle(val from: Color, val to: Color, val glow: Color, val text: Color)
 
 private fun btn(kind: ActionKind) = when (kind) {
-    ActionKind.GO -> BtnStyle(Color(0xFF2FD47F), Color(0xFF11A35E), Color(0xFF13C070), Color.White)
-    ActionKind.STOP -> BtnStyle(Color(0xFFFF6B5E), Color(0xFFE02F3A), Color(0xFFFF4B4B), Color.White)
-    ActionKind.ACCENT -> BtnStyle(Color(0xFFFFC15A), Color(0xFFF59A16), Color(0xFFFFB340), Color(0xFF1F1200))
+    ActionKind.GO -> BtnStyle(Color(0xFF23A26C), Color(0xFF126B46), Color(0xFF0B3D29), Color.White)
+    ActionKind.STOP -> BtnStyle(Color(0xFFD5493F), Color(0xFF96222A), Color(0xFF4A0F14), Color.White)
+    ActionKind.ACCENT -> BtnStyle(Color(0xFFF2B04C), Color(0xFFD08322), Color(0xFF4A2D08), Color(0xFF1F1200))
     ActionKind.GLASS -> BtnStyle(Color(0x33FFFFFF), Color(0x1FFFFFFF), Color.Transparent, Color.White)
     ActionKind.METAL -> BtnStyle(Color(0xFFF4F7FB), Color(0xFFE4EAF2), Color.Transparent, Color(0xFF0E2547))
 }
@@ -360,7 +360,8 @@ fun BigActionButton(
             )
             .clip(shape)
             .background(Brush.linearGradient(listOf(st.from, st.to)))
-            .then(if (glass) Modifier.border(1.dp, Color.White.copy(alpha = 0.22f), shape) else Modifier)
+            // jemný lesk na horní hraně místo barevné záře
+            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (glass) 0.24f else 0.38f), Color.White.copy(alpha = if (glass) 0.08f else 0.03f))), shape)
             .clickable(interactionSource = interaction, indication = ripple(color = Color.White), enabled = enabled, onClick = onClick)
             .semantics { role = Role.Button }
             .then(if (enabled) Modifier else Modifier.background(Color(0x88000000))),
@@ -399,14 +400,14 @@ fun BigActionButton(
 @Composable
 fun StopGlyph() {
     Box(Modifier.size(30.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.95f)), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(11.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFE02F3A)))
+        Box(Modifier.size(11.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFB02A30)))
     }
 }
 
 @Composable
 fun PlayGlyph() {
     Box(Modifier.size(30.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.95f)), contentAlignment = Alignment.Center) {
-        Icon(painterResource(R.drawable.ic_play_arrow), null, tint = Color(0xFF11A35E), modifier = Modifier.size(22.dp))
+        Icon(painterResource(R.drawable.ic_play_arrow), null, tint = Color(0xFF167A50), modifier = Modifier.size(22.dp))
     }
 }
 
@@ -426,10 +427,10 @@ fun QuickTile(text: String, @DrawableRes iconRes: Int, modifier: Modifier = Modi
         verticalArrangement = Arrangement.Center,
     ) {
         Box(
-            Modifier.size(40.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF5AA9FF), Color(0xFF2F6FE0)))),
+            Modifier.size(40.dp).clip(CircleShape).background(Ind.tonal).border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(iconRes), null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(painterResource(iconRes), null, tint = Ind.blueLight, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.height(6.dp))
         val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 390

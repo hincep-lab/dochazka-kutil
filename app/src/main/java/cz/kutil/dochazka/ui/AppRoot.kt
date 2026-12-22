@@ -322,7 +322,7 @@ private fun IndBottomBar(selected: Tab?, pendingCount: Int, onSelect: (Tab) -> U
                     Tab.SETTINGS -> AppIcons.MORE
                 }
                 val shape = RoundedCornerShape(22.dp)
-                val bg by androidx.compose.animation.animateColorAsState(if (sel) Color(0xFF2F6FE0) else Color.Transparent, label = "tabBg")
+                val bg by androidx.compose.animation.animateColorAsState(if (sel) Ind.tonal else Color.Transparent, label = "tabBg")
                 Column(
                     Modifier
                         .weight(1f)
@@ -332,7 +332,7 @@ private fun IndBottomBar(selected: Tab?, pendingCount: Int, onSelect: (Tab) -> U
                         .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    val tint = if (sel) Color.White else Color(0xFF9DB0C8)
+                    val tint = if (sel) Color(0xFFD6E8FF) else Color(0xFF9DB0C8)
                     if (t == Tab.PENDING && pendingCount > 0) {
                         BadgedBox(badge = { Badge(containerColor = Ind.red, contentColor = Color.White) { Text(pendingCount.toString()) } }) {
                             Icon(painterResource(icon), contentDescription = t.label, tint = tint, modifier = Modifier.size(24.dp))
