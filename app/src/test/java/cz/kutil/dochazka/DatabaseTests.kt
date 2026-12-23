@@ -247,6 +247,30 @@ class DatabaseTests {
         assertEquals(at(12, 15, 28), closed.rawEnd)
     }
 
+    @Test fun jedenOdchodJedenDotaz_iKdyzGpsKolisa() = runBlocking {
+        ctx.deleteDatabase("dochazka.db")
+        cz.kutil.dochazka.data.AppPrefs.setLastStartAskAt(ctx, 0)
+        val dao = Graph.realDb(ctx).dao()
+        dao.upsertSettings(SettingsEntity(trackingEnabled = true))
+        val now = System.currentTimeMillis()
+        suspend fun exit(min: Int) = TrackingEngine.handle(ctx, TrackEvent.GeoExit(Instant.ofEpochMilli(now + min * 60_000L)))
+        suspend fun enter(min: Int) = TrackingEngine.handle(ctx, TrackEvent.GeoEnter(Instant.ofEpochMilli(now + min * 60_000L)))
+        exit(0)
+        TrackingEngine.handle(ctx, TrackEvent.Answer(dao.openPending().single().id, false, Instant.ofEpochMilli(now + 30_000)))
+        // o půlnoci by se směl zeptat kvůli novému dni; test pracuje jen s minutami téhož dne
+        val sameDay = java.time.Instant.ofEpochMilli(now + 6 * 60_000L).atZone(cz.kutil.dochazka.core.PRAGUE).toLocalDate() ==
+            java.time.Instant.ofEpochMilli(now).atZone(cz.kutil.dochazka.core.PRAGUE).toLocalDate()
+        enter(4); exit(6)
+        if (sameDay) assertTrue(dao.openPending().isEmpty())
+        assertTrue(dao.allShifts().isEmpty())
+        // byl na domácí Wi-Fi → na další odchod se zeptá
+        cz.kutil.dochazka.data.AppPrefs.setHomeWifiSeenAt(ctx, System.currentTimeMillis() + 1000)
+        enter(12); exit(40)
+        assertEquals(1, dao.openPending().size)
+        cz.kutil.dochazka.data.AppPrefs.setLastStartAskAt(ctx, 0)
+        cz.kutil.dochazka.data.AppPrefs.setHomeWifiSeenAt(ctx, 0)
+    }
+
     @Test fun uklidHistorie_zrusenePoDni_ostatniPoMesici_nevyrizeneNikdy() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ctx, AppDatabase::class.java).build()
         val dao = db.dao()

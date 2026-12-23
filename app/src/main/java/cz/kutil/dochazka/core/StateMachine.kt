@@ -47,8 +47,17 @@ sealed interface TrackEvent {
      * lowAccuracy: poloha, která odchod spustila, byla nepřesná (větší chyba než rozumný zlomek zóny).
      * Nejistý odchod (Wi-Fi doma nebo nepřesná poloha) se nejdřív ověří, teprve pak se uživatele ptáme.
      */
-    data class GeoExit(val at: Instant, val homeWifiConnected: Boolean? = null, val lowAccuracy: Boolean = false) : TrackEvent
-    data class GeoEnter(val at: Instant) : TrackEvent
+    data class GeoExit(
+        val at: Instant,
+        val homeWifiConnected: Boolean? = null,
+        val lowAccuracy: Boolean = false,
+        /** false = na tento odchod už se aplikace ptala (viz [AskGate]) – znovu se neptá. */
+        val mayAsk: Boolean = true,
+    ) : TrackEvent
+    /** wifiGate: návrat potvrdí až domácí Wi-Fi ([HomeWifi]); krátké „návraty“ podle GPS dotaz neruší. */
+    data class GeoEnter(val at: Instant, val wifiGate: Boolean = false) : TrackEvent
+    /** Telefon je připojený k domácí Wi-Fi – uživatel je jistě doma. */
+    data class HomeWifi(val at: Instant) : TrackEvent
     /**
      * Výsledek ověření nejistého odchodu. stillOnHomeWifi = ověřeno, že je uživatel doma
      * (domácí Wi-Fi nebo čerstvá poloha uvnitř zóny). uncertain = ověřit se nepodařilo (výpadek GPS i Wi-Fi).
@@ -90,11 +99,15 @@ object StateMachine {
     /** Odchod a návrat (nebo naopak) v tomto okně se bere jako kmitnutí na hranici zóny. */
     val FLUTTER_WINDOW: Duration = Duration.ofMinutes(3)
 
+    /** Kratší pobyt venku bez odpovědi (zahrada, popelnice) se po návratu na domácí Wi-Fi zahodí. */
+    val SHORT_TRIP: Duration = Duration.ofMinutes(10)
+
     fun reduce(snapshot: Snapshot, e: TrackEvent): Reduction {
         val s = normalize(snapshot)
         return when (e) {
             is TrackEvent.GeoExit -> onExit(s, e)
             is TrackEvent.GeoEnter -> onEnter(s, e)
+            is TrackEvent.HomeWifi -> onHomeWifi(s, e)
             is TrackEvent.WifiRecheck -> onWifiRecheck(s, e)
             is TrackEvent.Answer -> onAnswer(s, e)
             is TrackEvent.ManualStart -> onManualStart(s, e)
@@ -131,6 +144,7 @@ object StateMachine {
             // AWAY + odchod znamená, že se ztratila událost návratu – raději se zeptat znovu.
             TrackState.HOME, TrackState.AWAY -> {
                 if (s.open != null) return Reduction(TrackState.WORKING, emptyList(), "Směna už běží.", last)
+                if (!e.mayAsk) return Reduction(TrackState.AWAY, emptyList(), "Na tento odchod už ses rozhodoval – znovu se zeptám, až se vrátíš na domácí Wi-Fi.", last)
                 val deferred = e.homeWifiConnected == true || e.lowAccuracy
                 Reduction(
                     TrackState.OUTSIDE_PENDING,
@@ -139,7 +153,16 @@ object StateMachine {
                     last,
                 )
             }
-            TrackState.OUTSIDE_PENDING -> Reduction(s.state, emptyList(), "Dotaz na začátek práce už čeká.", last)
+            TrackState.OUTSIDE_PENDING -> {
+                val old = s.pending.filter { it.type == PendingType.START && it.pairedEndAt == null }.maxByOrNull { it.detectedAt }
+                val back = s.last?.takeIf { !it.exit }
+                if (e.mayAsk && old != null && back != null && Duration.between(back.at, e.at) >= AskGate.STAY_HOME) {
+                    // Byl krátce venku, pak dlouho doma (jen to nepotvrdila Wi-Fi) a teď odchází doopravdy.
+                    val fresh = onExit(s.copy(state = TrackState.HOME, pending = s.pending - old), e)
+                    return fresh.copy(actions = listOf(Action.ResolvePending(old.id, PendingStatus.SUPERSEDED, e.at)) + fresh.actions)
+                }
+                Reduction(s.state, emptyList(), "Dotaz na začátek práce už čeká.", last)
+            }
             TrackState.WORKING -> Reduction(s.state, emptyList(), "Směna běží, odchod nic nemění.", last)
             TrackState.RETURN_PENDING -> {
                 val end = s.pending.filter { it.type == PendingType.END }.maxByOrNull { it.detectedAt }
@@ -170,6 +193,8 @@ object StateMachine {
                 val p = s.pending.filter { it.type == PendingType.START && it.pairedEndAt == null }.maxByOrNull { it.detectedAt }
                 when {
                     p == null -> Reduction(TrackState.HOME, emptyList(), "Návrat domů.", last)
+                    e.wifiGate && !p.deferred && Duration.between(p.detectedAt, e.at) < SHORT_TRIP ->
+                        Reduction(s.state, emptyList(), "Poloha je zpátky v zóně, čekám na domácí Wi-Fi – dotaz zůstává.", last)
                     p.deferred || Duration.between(p.detectedAt, e.at) < FLUTTER_WINDOW -> Reduction(
                         TrackState.HOME,
                         listOf(Action.ResolvePending(p.id, PendingStatus.SUPERSEDED, e.at)),
@@ -194,6 +219,32 @@ object StateMachine {
                 )
             }
             TrackState.RETURN_PENDING -> Reduction(s.state, emptyList(), "Dotaz na ukončení už čeká.", last)
+        }
+    }
+
+    /** Domácí Wi-Fi = jistý návrat. Dožene i návrat, který GPS neohlásila. Směny nikdy nemění. */
+    private fun onHomeWifi(s: Snapshot, e: TrackEvent.HomeWifi): Reduction {
+        val last = LastTransition(false, e.at)
+        return when (s.state) {
+            TrackState.AWAY -> Reduction(TrackState.HOME, emptyList(), "Domácí Wi-Fi – jsi doma.", last)
+            TrackState.OUTSIDE_PENDING -> {
+                val p = s.pending.filter { it.type == PendingType.START && it.pairedEndAt == null }.maxByOrNull { it.detectedAt }
+                // Čas návratu: když ho GPS už ohlásila, platí ten.
+                val back = s.last?.takeIf { !it.exit && p != null && it.at.isAfter(p.detectedAt) }?.at ?: e.at
+                when {
+                    p == null -> Reduction(TrackState.HOME, emptyList(), "Domácí Wi-Fi – jsi doma.", last)
+                    p.deferred -> same(s, "Odchod se ještě ověřuje.")
+                    Duration.between(p.detectedAt, back) < SHORT_TRIP -> Reduction(
+                        TrackState.HOME, listOf(Action.ResolvePending(p.id, PendingStatus.SUPERSEDED, e.at)),
+                        "Jen krátce venku a zpátky na domácí Wi-Fi – dotaz zrušen.", last,
+                    )
+                    else -> Reduction(
+                        TrackState.HOME, listOf(Action.SetPairedEnd(p.id, back)),
+                        "Návrat před odpovědí – navržen celý interval k potvrzení.", last,
+                    )
+                }
+            }
+            else -> same(s, "Domácí Wi-Fi připojená.")
         }
     }
 

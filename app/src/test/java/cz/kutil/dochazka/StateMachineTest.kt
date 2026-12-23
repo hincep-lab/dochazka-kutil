@@ -1,6 +1,7 @@
 package cz.kutil.dochazka
 
 import cz.kutil.dochazka.core.Action
+import cz.kutil.dochazka.core.AskGate
 import cz.kutil.dochazka.core.LastTransition
 import cz.kutil.dochazka.core.OpenShiftInfo
 import cz.kutil.dochazka.core.PRAGUE
@@ -300,5 +301,89 @@ class StateMachineTest {
         val r = StateMachine.reduce(snapshot, TrackEvent.Answer(p.id, true, t(12, 10, 0)))
         assertEquals(TrackState.WORKING, r.state)
         assertEquals(t(12, 6, 53), (r.actions.first { it is Action.OpenShift } as Action.OpenShift).start)
+    }
+
+    /** Simulace včetně brány „jeden odchod = jeden dotaz“, stejně jako TrackingEngine. */
+    private class GateSim(val wifiConfigured: Boolean = true) {
+        val s = Sim()
+        var asked = 0
+        private var lastAsk: Instant? = null
+        private var seen: Instant? = null
+        fun exit(at: Instant) {
+            val before = s.pending.keys.toSet()
+            s.send(TrackEvent.GeoExit(at, mayAsk = AskGate.mayAsk(at, lastAsk, seen, s.last, wifiConfigured)))
+            if (s.pending.values.any { it.type == PendingType.START && it.id !in before }) { asked++; lastAsk = at }
+        }
+        fun enter(at: Instant) { s.send(TrackEvent.GeoEnter(at, wifiGate = wifiConfigured)) }
+        fun wifi(at: Instant) { seen = at; s.send(TrackEvent.HomeWifi(at)) }
+        fun answer(yes: Boolean, at: Instant) { s.send(TrackEvent.Answer(s.onlyPending().id, yes, at)) }
+    }
+
+    @Test fun kolisaniGpsVenkuSeZeptaJenJednou() {
+        val g = GateSim()
+        g.exit(t(12, 9, 0)); g.answer(false, t(12, 9, 1))
+        for (i in 1..10) { g.enter(t(12, 9, i * 5)); g.exit(t(12, 9, i * 5 + 3)) }
+        assertEquals(1, g.asked)
+        assertTrue(g.s.pending.isEmpty())
+        // doma na Wi-Fi a nový odchod: zeptá se zase, jednou
+        g.enter(t(12, 12, 0)); g.wifi(t(12, 12, 2))
+        g.exit(t(12, 13, 0))
+        assertEquals(2, g.asked)
+    }
+
+    @Test fun kolisaniBezOdpovediNechaJedenDotazSPuvodnimCasem() {
+        val g = GateSim()
+        g.exit(t(12, 7, 0)); g.enter(t(12, 7, 2)); g.exit(t(12, 7, 4)); g.enter(t(12, 7, 6)); g.exit(t(12, 7, 9))
+        assertEquals(1, g.asked)
+        assertEquals(t(12, 7, 0), g.s.onlyPending().detectedAt)
+        g.answer(true, t(12, 8, 0))
+        assertEquals(t(12, 7, 0), g.s.open!!.start)
+    }
+
+    @Test fun kratceNaZahradeAZpatkyNaWifiDotazZrusi() {
+        val g = GateSim()
+        g.exit(t(12, 10, 0)); g.enter(t(12, 10, 5)); g.wifi(t(12, 10, 6))
+        assertTrue(g.s.pending.isEmpty())
+        assertEquals(TrackState.HOME, g.s.state)
+        g.exit(t(12, 10, 40))
+        assertEquals(2, g.asked)
+    }
+
+    @Test fun domaciWifiDozeneZtracenyNavrat() {
+        val g = GateSim()
+        g.exit(t(12, 7, 0)); g.wifi(t(12, 15, 30)) // bez odpovědi a bez ohlášeného návratu
+        assertEquals(t(12, 15, 30), g.s.onlyPending().pairedEndAt)
+        assertEquals(TrackState.HOME, g.s.state)
+    }
+
+    @Test fun domaciWifiNikdyNeukonciSmenu() {
+        val g = GateSim()
+        g.exit(t(12, 7, 0)); g.answer(true, t(12, 7, 1)); g.wifi(t(12, 12, 0))
+        assertEquals(TrackState.WORKING, g.s.state)
+        assertNull(g.s.open!!.end)
+    }
+
+    @Test fun novyDenSeZeptaIBezWifi() {
+        val g = GateSim()
+        g.exit(t(12, 7, 0)); g.answer(false, t(12, 7, 1)); g.enter(t(12, 16, 0))
+        g.exit(t(13, 7, 0))
+        assertEquals(2, g.asked)
+    }
+
+    @Test fun nepotvrzenyKratkyNavratNeblokujePozdejsiOdchod() {
+        val g = GateSim()
+        g.exit(t(12, 20, 0)); g.enter(t(12, 20, 5)) // dotaz visí, Wi-Fi se neozvala
+        g.exit(t(13, 7, 0))
+        assertEquals(2, g.asked)
+        assertEquals(t(13, 7, 0), g.s.onlyPending().detectedAt)
+    }
+
+    @Test fun bezNastaveneWifiRozhodujeDelsiPobytDoma() {
+        val g = GateSim(wifiConfigured = false)
+        g.exit(t(12, 9, 0)); g.answer(false, t(12, 9, 1))
+        g.enter(t(12, 9, 10)); g.exit(t(12, 9, 14))
+        assertEquals(1, g.asked)
+        g.enter(t(12, 10, 0)); g.exit(t(12, 10, 30))
+        assertEquals(2, g.asked)
     }
 }

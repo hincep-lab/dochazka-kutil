@@ -112,6 +112,11 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onOpenDiag: () -> Unit) {
                 } else {
                     Text("Zóna je nastavená, poloměr ${zone.radiusM.toInt()} m.")
                     Text(if (zone.wifiSsid.isBlank()) "Domácí Wi-Fi: nenastavena" else "Domácí Wi-Fi: ${zone.wifiSsid}")
+                    Text(
+                        if (zone.wifiSsid.isBlank()) "Nastav ji: aplikace pak pozná, že jsi opravdu doma, a na jeden odchod se zeptá jen jednou."
+                        else "Na začátek práce se zeptám jednou, když odejdeš z dosahu Wi-Fi i ze zóny. Znovu až po návratu na domácí Wi-Fi.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
                 if (zoneEditing || zone == null) {
                     ZoneEditor(vm, state, onSaved = { zoneEditing = false })

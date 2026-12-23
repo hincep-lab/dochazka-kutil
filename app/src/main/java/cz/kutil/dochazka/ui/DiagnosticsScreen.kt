@@ -175,7 +175,7 @@ fun DiagnosticsScreen(vm: MainViewModel, state: UiState) {
             },
             "Domácí Wi-Fi",
             when {
-                ssid.isBlank() -> "Není nastavena (je nepovinná)."
+                ssid.isBlank() -> "Není nastavena. Nastav ji v Nastavení → Domácí zóna a Wi-Fi, ať se dotazy na začátek práce neopakují."
                 currentSsid == ssid -> "Nastavena „$ssid“ – telefon je k ní právě připojen."
                 !wifiConnected -> "Nastavena „$ssid“. Telefon teď není připojený k žádné Wi-Fi (jsi mimo domov nebo je Wi-Fi vypnutá) – v pořádku."
                 currentSsid == null -> "Nastavena „$ssid“. Název připojené sítě teď nejde přečíst (Wi-Fi vypnutá, nepřipojeno, nebo to Android nedovolil). Bere se to jako „nevím“, nikdy jako důkaz, že nejsi doma."

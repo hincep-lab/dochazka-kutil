@@ -63,6 +63,7 @@ validuje; pokud by neodpovídala, export skončí chybou místo zápisu naslepo.
 - **Widget** s časovačem, sprchou a tlačítkem Začít / Ukončit práci.
 - **Instalatér Kutil** ve 3D se scénkami a hláškami (jde vypnout v Nastavení → Vzhled).
 - **Mluvící oznámení** a automatická záloha v nastavený čas s oznámením, jestli proběhla.
+- **Jeden odchod = jeden dotaz:** na začátek práce se aplikace zeptá jednou, když telefon opustí zónu i domácí Wi-Fi. Znovu až po návratu na domácí Wi-Fi (nebo další den).
 - Databáze je stejná jako ve verzi 9 – data zůstávají.
 
 ### Novinky verze 9

@@ -66,6 +66,14 @@ object AppPrefs {
     fun autoBackupFolder(ctx: Context): String? = prefs(ctx).getString("auto_backup_folder", null)
     fun setAutoBackupFolder(ctx: Context, uri: String?) = prefs(ctx).edit().putString("auto_backup_folder", uri).apply()
 
+    /** Kdy se aplikace naposledy zeptala „Začal jsi pracovat?“ (0 = na příští odchod se smí zeptat). */
+    fun lastStartAskAt(ctx: Context): Long = prefs(ctx).getLong("last_start_ask_at", 0)
+    fun setLastStartAskAt(ctx: Context, at: Long) = prefs(ctx).edit().putLong("last_start_ask_at", at).apply()
+
+    /** Kdy byl telefon naposledy připojený k domácí Wi-Fi. */
+    fun homeWifiSeenAt(ctx: Context): Long = prefs(ctx).getLong("home_wifi_seen_at", 0)
+    fun setHomeWifiSeenAt(ctx: Context, at: Long) = prefs(ctx).edit().putLong("home_wifi_seen_at", at).apply()
+
     // --- provozní údaje ----------------------------------------------------------------------
     /** Měsíc (yyyy-MM), za který už přišlo připomenutí uzávěrky. */
     fun lastReminded(ctx: Context): String = prefs(ctx).getString("last_reminded_month", "") ?: ""

@@ -3,6 +3,7 @@ package cz.kutil.dochazka.track
 import android.content.Context
 import androidx.room.withTransaction
 import cz.kutil.dochazka.core.Action
+import cz.kutil.dochazka.core.AskGate
 import cz.kutil.dochazka.core.LastTransition
 import cz.kutil.dochazka.core.OpenShiftInfo
 import cz.kutil.dochazka.core.Snapshot
@@ -48,9 +49,12 @@ object TrackingEngine {
         val verify = ArrayList<Long>()
         var reRegister = false
         var shiftClosed = false
+        var askedStart = false
         var note = ""
         var acceptedAt: Long? = null
         val m = meta ?: EventMeta()
+        val wifiConfigured = !demo && !dao.zone()?.wifiSsid.isNullOrBlank()
+        if (wifiConfigured && WifiHelper.isOnHomeWifi(app) == true) AppPrefs.setHomeWifiSeenAt(app, System.currentTimeMillis())
 
         db.withTransaction {
             val settings = dao.settings() ?: SettingsEntity()
@@ -64,12 +68,27 @@ object TrackingEngine {
                 open = open?.let { OpenShiftInfo(it.id, Instant.ofEpochMilli(it.rawStart)) },
                 last = last,
             )
-            val r = StateMachine.reduce(snapshot, event)
+            val gated = when {
+                demo -> event
+                event is TrackEvent.GeoExit -> event.copy(
+                    mayAsk = AskGate.mayAsk(
+                        at = event.at,
+                        lastAsk = AppPrefs.lastStartAskAt(app).takeIf { it > 0 }?.let(Instant::ofEpochMilli),
+                        homeWifiSeen = AppPrefs.homeWifiSeenAt(app).takeIf { it > 0 }?.let(Instant::ofEpochMilli),
+                        last = last,
+                        wifiConfigured = wifiConfigured,
+                    ),
+                )
+                event is TrackEvent.GeoEnter -> event.copy(wifiGate = wifiConfigured)
+                else -> event
+            }
+            val r = StateMachine.reduce(snapshot, gated)
             if (r.newLast != null && r.newLast != last) acceptedAt = r.newLast.at.toEpochMilli()
             val now = System.currentTimeMillis()
             for (a in r.actions) {
                 when (a) {
                     is Action.CreatePending -> {
+                        if (a.type == cz.kutil.dochazka.core.PendingType.START) askedStart = true
                         val id = dao.insertPending(
                             PendingEventEntity(
                                 type = a.type.name,
@@ -96,6 +115,7 @@ object TrackingEngine {
                         notify.add(a.id)
                     }
                     is Action.ConfirmDeferred -> {
+                        askedStart = true
                         dao.pending(a.id)?.let {
                             dao.updatePending(
                                 it.copy(
@@ -150,6 +170,15 @@ object TrackingEngine {
         }
 
         if (!demo) {
+            // Jeden odchod = jeden dotaz (viz AskGate). Falešný poplach nebo dokončená směna dotaz zase povolí.
+            when {
+                askedStart -> AppPrefs.setLastStartAskAt(app, System.currentTimeMillis())
+                shiftClosed && event is TrackEvent.Answer -> AppPrefs.setLastStartAskAt(app, 0)
+                event is TrackEvent.WifiRecheck && event.stillOnHomeWifi && cancel.isNotEmpty() -> AppPrefs.setLastStartAskAt(app, 0)
+                // Návrat zrušil ještě neověřený odchod – uživatele se nikdo na nic nezeptal.
+                event is TrackEvent.GeoEnter && cancel.isNotEmpty() -> AppPrefs.setLastStartAskAt(app, 0)
+            }
+            if (event is TrackEvent.GeoEnter && wifiConfigured) HomeWifiWorker.schedule(app)
             // Diagnostika: skutečně přijaté přechody zóny (i ty, které automat vyhodnotil jako duplicitu).
             when (event) {
                 is TrackEvent.GeoExit -> AppPrefs.noteTransition(app, true, event.at.toEpochMilli())
@@ -169,6 +198,21 @@ object TrackingEngine {
             if (reRegister) GeofenceManager.register(app, selfHeal = false)
         }
         note
+    }
+
+    /**
+     * Zjistí, jestli je telefon na domácí Wi-Fi, a pokud ano, zapamatuje si návrat domů – tím se povolí
+     * dotaz na příští odchod. Vrací true, když je doma.
+     */
+    suspend fun checkHomeWifi(ctx: Context): Boolean {
+        val app = ctx.applicationContext
+        val dao = Graph.realDb(app).dao()
+        if (dao.settings()?.trackingEnabled != true || WifiHelper.isOnHomeWifi(app) != true) return false
+        val now = System.currentTimeMillis()
+        AppPrefs.setHomeWifiSeenAt(app, now)
+        val state = dao.settings()?.trackState
+        if (state == TrackState.AWAY.name || state == TrackState.OUTSIDE_PENDING.name) handle(app, TrackEvent.HomeWifi(Instant.ofEpochMilli(now)))
+        return true
     }
 
     /** Uživatel upravil čas nevyřízené události. Původně zjištěný čas zůstává uložený. */

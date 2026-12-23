@@ -65,12 +65,17 @@ class ZoneReceiver : BroadcastReceiver() {
             val locTime = location?.time
             val at = if (locTime != null && locTime <= now && now - locTime <= 10 * 60_000L) locTime else now
             val accuracy = location?.takeIf { it.hasAccuracy() }?.accuracy
-            val radius = dao.zone()?.radiusM ?: 200f
+            val zone = dao.zone()
+            val radius = zone?.radiusM ?: 200f
             // Chyba polohy větší než 60 % poloměru zóny = přechod mohl vzniknout jen skokem GPS.
-            val lowAccuracy = accuracy != null && accuracy > radius * 0.6f
+            // Totéž, když je bod těsně u hranice: za pár minut se ukáže, jestli uživatel opravdu odjel.
+            val nearEdge = event.geofenceTransition == Geofence.GEOFENCE_TRANSITION_EXIT && location != null && zone != null &&
+                GeofenceManager.distanceM(location.latitude, location.longitude, zone.latitude, zone.longitude) - (accuracy ?: 0f) <= radius
+            val lowAccuracy = nearEdge || (accuracy != null && accuracy > radius * 0.6f)
             val wifi = WifiHelper.isOnHomeWifi(app)
             val reason = when {
                 wifi == true -> "Android ohlásil odchod, ale telefon byl na domácí Wi-Fi."
+                nearEdge -> "Poloha těsně u hranice domácí zóny."
                 lowAccuracy -> "Nepřesná poloha (±${accuracy?.roundToInt()} m)."
                 else -> ""
             }

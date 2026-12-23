@@ -51,6 +51,11 @@ class VerifyExitWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
                     }
                     distance - accuracy > zone.radiusM ->
                         note = "Odchod ověřen čerstvou polohou (asi ${distance.roundToInt()} m od domova, přesnost ±${accuracy.roundToInt()} m)."
+                    // Pořád u domu (zahrada, garáž): počkat a ověřit znovu, ne se hned ptát.
+                    inputData.getInt(KEY_ATTEMPT, 1) < MAX_ATTEMPTS -> {
+                        schedule(app, id, inputData.getInt(KEY_ATTEMPT, 1) + 1)
+                        return Result.success()
+                    }
                     else -> {
                         uncertain = true
                         note = "Poloha je na hranici zóny (přesnost ±${accuracy.roundToInt()} m) – zkontroluj čas."
@@ -71,15 +76,42 @@ class VerifyExitWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
 
     companion object {
         private const val KEY_ID = "pending_id"
+        private const val KEY_ATTEMPT = "attempt"
         const val DELAY_MINUTES = 3L
+        const val MAX_ATTEMPTS = 4
 
-        fun schedule(ctx: Context, pendingId: Long) {
+        fun schedule(ctx: Context, pendingId: Long, attempt: Int = 1) {
             val request = OneTimeWorkRequestBuilder<VerifyExitWorker>()
                 .setInitialDelay(DELAY_MINUTES, TimeUnit.MINUTES)
-                .setInputData(workDataOf(KEY_ID to pendingId))
+                .setInputData(workDataOf(KEY_ID to pendingId, KEY_ATTEMPT to attempt))
                 .build()
             // KEEP: opakované naplánování téhož ověření (např. po restartu) nevytvoří druhé.
-            WorkManager.getInstance(ctx).enqueueUniqueWork("verify_exit_$pendingId", ExistingWorkPolicy.KEEP, request)
+            WorkManager.getInstance(ctx).enqueueUniqueWork("verify_exit_$pendingId" + (if (attempt > 1) "_$attempt" else ""), ExistingWorkPolicy.KEEP, request)
+        }
+    }
+}
+
+/**
+ * Po návratu do zóny počká, až se telefon chytí domácí Wi-Fi (několik jednorázových pokusů, žádné trvalé
+ * sledování). Kdyby se nechytil, dožene to půlhodinová kontrola v [LongShiftWorker].
+ */
+class HomeWifiWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val attempt = inputData.getInt(KEY_ATTEMPT, 0)
+        if (!TrackingEngine.checkHomeWifi(applicationContext) && attempt + 1 < DELAYS.size) schedule(applicationContext, attempt + 1)
+        return Result.success()
+    }
+
+    companion object {
+        private const val KEY_ATTEMPT = "attempt"
+        private val DELAYS = longArrayOf(1, 3, 10)
+
+        fun schedule(ctx: Context, attempt: Int = 0) {
+            val request = OneTimeWorkRequestBuilder<HomeWifiWorker>()
+                .setInitialDelay(DELAYS[attempt], TimeUnit.MINUTES)
+                .setInputData(workDataOf(KEY_ATTEMPT to attempt))
+                .build()
+            WorkManager.getInstance(ctx).enqueueUniqueWork("home_wifi_$attempt", ExistingWorkPolicy.REPLACE, request)
         }
     }
 }
@@ -127,6 +159,7 @@ class LongShiftWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(
             val app = ctx.applicationContext
             // Běží každou půlhodinu – zároveň uklidí den staré zrušené události.
             TrackingEngine.cleanupHistory(app)
+            TrackingEngine.checkHomeWifi(app)
             // Obnovit „V práci od … · zatím X h“ v liště.
             TrackingEngine.refreshStatus(app)
             val dao = Graph.realDb(app).dao()
