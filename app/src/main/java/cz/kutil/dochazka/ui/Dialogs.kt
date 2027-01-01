@@ -171,7 +171,8 @@ fun ShiftEditDialog(
     var date by remember { mutableStateOf(draft.date) }
     var start by remember { mutableStateOf(draft.start) }
     var end by remember { mutableStateOf(draft.end ?: draft.start.plusHours(1)) }
-    var round by remember { mutableStateOf(true) }
+    // Ručně zadané časy se ukládají přesně; zaokrouhlení je výslovná volba.
+    var round by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf(draft.note) }
     var warnings by remember { mutableStateOf<List<ShiftWarning>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -209,7 +210,7 @@ fun ShiftEditDialog(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Zaokrouhlit na půlhodiny", Modifier.weight(1f))
+                    Text("Zaokrouhlit na půlhodiny (volitelné)", Modifier.weight(1f))
                     Switch(checked = round, onCheckedChange = { round = it })
                 }
                 val preview = if (effEnd == null) {

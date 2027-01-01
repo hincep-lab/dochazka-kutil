@@ -63,6 +63,21 @@ class RoundingTest {
         assertEquals(510, eff.minutes)
     }
 
+    @Test fun rucniOpravaCtvrtNaJedenactZustanePresna() {
+        val rawStart = t(2026, 11, 12, 10, 23)
+        val rawEnd = t(2026, 11, 12, 11, 7)
+        val s = ShiftData(1, rawStart, rawEnd,
+            editedStart = t(2026, 11, 12, 10, 15),
+            editedEnd = t(2026, 11, 12, 12, 0))
+        val day = WorkCalc.month(YearMonth.of(2026, 11), listOf(s)).day(12)
+        assertEquals("10:15", day.pieces.single().startText())
+        assertEquals("12:00", day.pieces.single().endText())
+        assertEquals(105L, day.minutes)
+        assertEquals(rawStart, s.rawStart)
+        assertEquals(rawEnd, s.rawEnd)
+        assertEquals("10:30", hm(WorkCalc.effectiveStart(s.copy(editedStart = null))))
+    }
+
     @Test fun rucniOpravaMaPrednost() {
         val s = ShiftData(1, t(2026, 11, 12, 6, 50), t(2026, 11, 12, 15, 40), editedEnd = t(2026, 11, 12, 16, 0))
         val eff = WorkCalc.effective(s)!!
